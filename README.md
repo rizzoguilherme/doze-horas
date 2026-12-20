@@ -49,10 +49,10 @@ A aplicação no ar corresponde a esse commit. Restaurar os dados de demonstraç
 - **PHP 8.4** puro, sem framework e sem etapa de build. Roda nativo na hospedagem compartilhada da HostGator.
 - **SQLite** via PDO (arquivo fora da pasta pública). Trocar para MySQL é só configurar `DB_DSN`.
 - **HTML, CSS e JavaScript** sem bibliotecas de interface. Design system próprio em [`docs/design-system.md`](docs/design-system.md).
-- **Motion** 15.0.3 (via CDN jsDelivr) para as animações do mapa e da vitrine, respeitando `prefers-reduced-motion`.
+- **Motion** 15.0.3 (via CDN jsDelivr) para a única animação do site, os estados acendendo no mapa, respeitando `prefers-reduced-motion`.
 - **Lucide** 0.469.0 para os ícones, como SVG inline.
 - **Malha territorial do IBGE** (API de malhas v3) para o mapa, convertida em SVG por [`tools/gerar_mapa.php`](tools/gerar_mapa.php) em 20/12/2026.
-- **Fontes:** Newsreader, IBM Plex Sans e IBM Plex Mono (Google Fonts).
+- **Fontes:** Hanken Grotesk, Newsreader e IBM Plex Mono (Google Fonts).
 - **Deploy:** Git Version Control do cPanel com [`.cpanel.yml`](.cpanel.yml).
 - **Uso de IA:** o projeto foi desenvolvido com o Claude Code (Anthropic) como assistente de programação, na pesquisa das fontes, no código, nos testes e na documentação. As decisões de produto, as regras e as escolhas de design foram revisadas e aprovadas pelo participante.
 

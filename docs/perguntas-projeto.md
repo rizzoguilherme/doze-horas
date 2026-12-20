@@ -56,7 +56,7 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 - **PHP 8.4 puro com SQLite via PDO.** A entrega precisava rodar na HostGator, em hospedagem compartilhada. PHP roda nativo lá, sem build e sem servidor de aplicação; SQLite é um arquivo, guardado fora da pasta pública.
 - **Por que não um site só no navegador.** Um certificado emitido num navegador não poderia ser verificado em outro.
-- **Interface.** HTML, CSS e JavaScript sem framework, com um design system próprio: tema escuro de documentário, um único acento verde-azulado, serifa nos títulos e números em fonte mono.
+- **Interface.** HTML, CSS e JavaScript sem framework, com um design system próprio: tema escuro de documentário, um único acento magenta, grotesca nos títulos, serifa no texto e números em fonte mono.
 - **Animações e ícones.** Motion anima o mapa e a vitrine (B8); Lucide fornece os ícones (B9).
 - **Mapa.** Gerado a partir da malha territorial pública do IBGE (B7).
 - **Desenvolvimento.** Feito com o Claude Code como assistente de programação; as regras e decisões foram revisadas por mim.
@@ -107,7 +107,7 @@ Qualquer um confere o certificado pelo código, sem expor a identidade.
 
 ![Verificação pública de certificado](imagens/06-verificacao-certificado.png)
 
-**Para quem e por que importa.** Para unidades prisionais que precisam comprovar a remição, para empresas que querem contratar com segurança e, principalmente, para quem estudou e merece ser visto pela habilidade antes da ficha. Cada estado que entra é um cadastro, não um sistema novo: o mapa acende. *Cada hora de estudo vira um dia a menos de pena e um ponto a mais de confiança.*
+**Para quem e por que importa.** Para unidades prisionais que precisam comprovar a remição, para empresas que querem contratar com segurança e, principalmente, para quem estudou e merece ser visto pela habilidade antes da ficha. Cada estado que entra é um cadastro, não um sistema novo: o mapa acende. *Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.*
 
 ## Bibliografia
 
