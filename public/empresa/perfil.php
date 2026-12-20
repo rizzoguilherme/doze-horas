@@ -38,6 +38,18 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
       </tbody>
     </table>
     <p class="fraco">Total: <span class="num"><?= numero($perfil['horas_certificadas']) ?></span> horas certificadas.</p>
+    <?php if ($perfil['em_formacao']): ?>
+      <h3>Em formação</h3>
+      <ul class="lista-limpa trilhas">
+        <?php foreach ($perfil['em_formacao'] as $f): ?>
+          <li>
+            <div class="trilhas__topo"><span><?= e($f['trilha_nome']) ?></span><span class="num fraco"><?= numero($f['horas']) ?> de <?= (int) $f['carga'] ?>h</span></div>
+            <div class="barra"><i style="width: <?= min(100, round($f['horas'] / max(1, $f['carga']) * 100)) ?>%"></i></div>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <p class="nota">Horas validadas pela unidade, ainda sem certificado. Não contam como habilidade.</p>
+    <?php endif; ?>
   </section>
 
   <section class="cartao contato" aria-labelledby="t-contato">

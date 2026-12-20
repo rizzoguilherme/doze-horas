@@ -1,41 +1,44 @@
-/* Doze Horas: design tokens. Ver docs/design-system.md */
+/* Doze Horas: tokens. Almanac (Hallmark) sobre a faixa de tinta: chão escuro, folha um passo acima. Ver docs/design-system.md */
 :root {
-  /* Cor: ardósia noturna de documentário + um único acento verde-azulado */
-  --fundo: #131a1e;
-  --superficie: #1a2328;
-  --superficie-alta: #212c32;
-  --linha: #2a363c;
-  --texto: #e6e8e3;
-  --texto-fraco: #93a09f;
-  --acento: #46bfa8;
-  --acento-forte: #6fd6c2;
-  --acento-veu: rgba(70, 191, 168, 0.26);
-  --alerta: #d8a24a; /* falta grave, erros: semântico, não decorativo */
-  --estado-apagado: #222c31;
-  --estado-contorno: #3a474e;
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1.0625rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 3vw + 0.75rem, 3.5rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(1.75rem, 1.6vw + 1rem, 2.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.5rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3125rem);
+  --text-figure: clamp(1.75rem, 1.4vw + 1.1rem, 2.5rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1240px; --gutter: 48px; --gap-columns: 32px; --section-gap: 96px;
+  --z-sticky-nav: 300; --z-tooltip: 600;
 
-  /* Tipo */
-  --fonte-titulo: "Newsreader", Georgia, "Times New Roman", serif;
-  --fonte-texto: "IBM Plex Sans", system-ui, sans-serif;
-  --fonte-num: "IBM Plex Mono", ui-monospace, monospace;
-  --t-xs: 0.8125rem;
-  --t-s: 0.9375rem;
-  --t-m: 1rem;
-  --t-l: 1.25rem;
-  --t-xl: 1.75rem;
-  --t-xxl: clamp(2.25rem, 4.6vw, 3.75rem);
-  --t-num: clamp(2rem, 3.4vw, 2.75rem);
+  /* Papel e tinta, invertidos: o chão é a tinta do Almanac, o texto é o papel. */
+  --color-paper: oklch(17% 0.020 245);
+  --color-paper-2: oklch(20.5% 0.020 245);
+  --color-paper-3: oklch(25% 0.018 245);
+  --color-sheet: oklch(21.5% 0.019 245);
+  --color-ink: oklch(95% 0.008 245);
+  --color-ink-2: oklch(86% 0.010 245);
+  --color-muted: oklch(71% 0.014 245);
+  --color-rule: oklch(33% 0.016 240);
+  --color-rule-2: oklch(82% 0.012 240);
+  --color-accent: oklch(70% 0.170 350);
+  --color-accent-2: oklch(77% 0.140 350);
+  --color-accent-ink: oklch(16% 0.020 245);
+  --color-accent-veil: oklch(70% 0.170 350 / 0.3);
+  --color-focus: oklch(78% 0.150 350);
+  --color-alerta: oklch(80% 0.120 75);
+  --color-error: oklch(74% 0.150 27);
+  --color-success: oklch(80% 0.110 165);
 
-  /* Espaço (4/8) */
-  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px;
-  --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 64px;
+  /* Mapa */
+  --color-uf: oklch(24% 0.017 245);
+  --color-uf-borda: oklch(36% 0.016 240);
 
-  /* Forma */
-  --raio: 3px;
-  --raio-painel: 6px;
-  --largura: 72rem;
-  --medida: 64ch;
-
-  /* Textura: trama de pontos do mapa de referência */
-  --trama: radial-gradient(rgba(230, 232, 227, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px;
+  --font-display: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Newsreader", ui-serif, Georgia, serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 0; --radius-pill: 2px; --rule-hair: 1px; --rule-bar: 2px;
+  --tracking-display: -0.02em; --display-weight: 600;
 }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap: 72px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap: 56px; --gap-columns: 16px; } }

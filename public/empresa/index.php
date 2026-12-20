@@ -35,10 +35,11 @@ layout_inicio('Vitrine de perfis', 'empresa/index.php');
       <span class="ficha__codigo num"><?= e($p['codigo_perfil']) ?></span>
       <span class="ficha__horas"><span class="numero"><?= numero($p['horas_certificadas']) ?></span> <span class="fraco">horas certificadas</span></span>
       <span class="ficha__hab"><?= e(implode(', ', $p['habilidades'])) ?></span>
+      <?php if ($p['em_formacao']): ?><span class="ficha__formacao">Em formação: <?= e(implode(', ', $p['em_formacao'])) ?></span><?php endif; ?>
       <span class="ficha__onde fraco"><?= icone('map-pin') ?><?= e($p['unidade_nome']) ?>, <?= e($p['uf']) ?></span>
     </a>
   </li>
   <?php endforeach; ?>
 </ul>
 <?php endif; ?>
-<?php layout_fim('<script type="module" src="' . url('assets/js/vitrine.js') . '"></script>');
+<?php layout_fim();
