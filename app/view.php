@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+
+function e(?string $s): string
+{
+    return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function url(string $caminho = ''): string
+{
+    return '/' . ltrim($caminho, '/');
+}
+
+function numero(float|int $n): string
+{
+    $casas = fmod((float) $n, 1.0) === 0.0 ? 0 : 1;
+    return number_format((float) $n, $casas, ',', '.');
+}
+
+function data_br(?string $d): string
+{
+    return $d ? implode('/', array_reverse(explode('-', $d))) : '';
+}
+
+function flash(?string $msg = null, string $tipo = 'ok'): ?array
+{
+    if ($msg !== null) {
+        $_SESSION['flash'] = ['msg' => $msg, 'tipo' => $tipo];
+        return null;
+    }
+    $f = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return $f;
+}
+
+function redirecionar(string $caminho): never
+{
+    header('Location: ' . url($caminho));
+    exit;
+}
+
+function nao_encontrado(string $msg = 'Página não encontrada.'): never
+{
+    http_response_code(404);
+    layout_inicio('Não encontrado');
+    echo '<section class="vazio"><h1>' . e($msg) . '</h1><p><a href="' . url() . '">Voltar ao início</a></p></section>';
+    layout_fim();
+    exit;
+}
+
+function selo_ficticio(): string
+{
+    return '<span class="selo selo--ficticio" title="Todas as pessoas, unidades, empresas e números deste site são inventados.">Dados fictícios</span>';
+}
+
+function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo = ''): void
+{
+    $papel = papel();
+    $links = match ($papel) {
+        'unidade' => ['unidade/index.php' => 'Pessoas', 'unidade/interesses.php' => 'Interesses de empresas'],
+        'empresa' => ['empresa/index.php' => 'Vitrine de perfis'],
+        default => [],
+    };
+    $links['verificar.php'] = 'Verificar certificado';
+    ?>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($titulo) ?> | Doze Horas</title>
+<meta name="description" content="Doze Horas: remição pelo estudo comprovada e ponte anônima para o emprego. Protótipo com dados fictícios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap">
+<link rel="stylesheet" href="<?= url('assets/css/tokens.css') ?>">
+<link rel="stylesheet" href="<?= url('assets/css/base.css') ?>">
+</head>
+<body class="<?= e($classeCorpo) ?>">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="topo">
+  <a class="marca" href="<?= url() ?>"><span class="marca__num">12h</span> Doze Horas</a>
+  <nav class="topo__nav" aria-label="Principal">
+    <?php foreach ($links as $href => $rotulo): ?>
+      <a href="<?= url($href) ?>"<?= $ativo === $href ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
+    <?php endforeach; ?>
+  </nav>
+  <div class="topo__conta">
+    <?= selo_ficticio() ?>
+    <?php if ($papel): ?>
+      <span class="topo__quem"><?= e(nome_usuario()) ?></span>
+      <form method="post" action="<?= url('sair.php') ?>"><?= csrf_campo() ?><button class="btn btn--quieto" type="submit"><?= icone('log-out') ?>Sair</button></form>
+    <?php else: ?>
+      <a class="btn btn--quieto" href="<?= url('entrar.php') ?>">Entrar</a>
+    <?php endif; ?>
+  </div>
+</header>
+<main id="conteudo" class="conteudo">
+<?php if ($f = flash()): ?>
+  <p class="aviso aviso--<?= e($f['tipo']) ?>" role="status"><?= icone($f['tipo'] === 'erro' ? 'x' : 'check') ?><?= e($f['msg']) ?></p>
+<?php endif;
+}
+
+function layout_fim(string $scripts = ''): void
+{
+    ?>
+</main>
+<footer class="rodape">
+  <p>Protótipo do Hackathon de Natal Papo de Dev RJ 2026, tema Segurança Pública. Todas as pessoas, unidades, empresas, instituições e números são fictícios.</p>
+  <p>Remição pelo estudo: Lei 7.210/1984 (LEP), art. 126 a 128, e Resolução CNJ 391/2021.</p>
+</footer>
+<?= $scripts ?>
+</body>
+</html>
+<?php
+}

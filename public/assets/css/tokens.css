@@ -1,0 +1,41 @@
+/* Doze Horas: design tokens. Ver docs/design-system.md */
+:root {
+  /* Cor: ardósia noturna de documentário + um único acento verde-azulado */
+  --fundo: #131a1e;
+  --superficie: #1a2328;
+  --superficie-alta: #212c32;
+  --linha: #2a363c;
+  --texto: #e6e8e3;
+  --texto-fraco: #93a09f;
+  --acento: #46bfa8;
+  --acento-forte: #6fd6c2;
+  --acento-veu: rgba(70, 191, 168, 0.26);
+  --alerta: #d8a24a; /* falta grave, erros: semântico, não decorativo */
+  --estado-apagado: #222c31;
+  --estado-contorno: #3a474e;
+
+  /* Tipo */
+  --fonte-titulo: "Newsreader", Georgia, "Times New Roman", serif;
+  --fonte-texto: "IBM Plex Sans", system-ui, sans-serif;
+  --fonte-num: "IBM Plex Mono", ui-monospace, monospace;
+  --t-xs: 0.8125rem;
+  --t-s: 0.9375rem;
+  --t-m: 1rem;
+  --t-l: 1.25rem;
+  --t-xl: 1.75rem;
+  --t-xxl: clamp(2.25rem, 4.6vw, 3.75rem);
+  --t-num: clamp(2rem, 3.4vw, 2.75rem);
+
+  /* Espaço (4/8) */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px;
+  --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 64px;
+
+  /* Forma */
+  --raio: 3px;
+  --raio-painel: 6px;
+  --largura: 72rem;
+  --medida: 64ch;
+
+  /* Textura: trama de pontos do mapa de referência */
+  --trama: radial-gradient(rgba(230, 232, 227, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px;
+}
