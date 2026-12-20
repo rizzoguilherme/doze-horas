@@ -164,7 +164,8 @@ a:hover { color: var(--texto); }
 .mapa__svg { display: block; width: 100%; height: auto; overflow: visible; }
 .mapa__svg path { fill: var(--estado-apagado); stroke: var(--estado-contorno); stroke-width: 1.2; stroke-linejoin: round; transition: fill 0.2s; }
 .mapa__svg path.aceso { fill: var(--acento-veu); stroke: var(--acento); stroke-width: 1.6; cursor: pointer; }
-.mapa__svg path.aceso:hover, .mapa__svg path.aceso:focus-visible { fill: rgba(70, 191, 168, 0.5); outline: none; }
+.mapa__svg path:focus { outline: none; } /* o SVG desenharia a caixa do path; o destaque é o próprio estado */
+.mapa__svg path.aceso:hover, .mapa__svg path.aceso:focus { fill: rgba(70, 191, 168, 0.5); stroke: var(--acento-forte); stroke-width: 2.4; }
 .mapa__legenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-3); align-items: center; margin-top: var(--e-3); font-size: var(--t-xs); }
 .mapa__dica {
   position: absolute; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none;

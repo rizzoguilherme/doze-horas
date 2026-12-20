@@ -154,7 +154,20 @@ function vitrine(PDO $pdo, ?string $habilidade = null): array
             'uf' => $p['uf'],
             'habilidades' => array_column($certs, 'nome'),
             'horas_certificadas' => array_sum(array_map('intval', array_column($certs, 'horas'))),
+            'em_formacao' => array_column(em_formacao($pdo, (int) $p['id']), 'trilha_nome'),
         ];
+    }
+    return $out;
+}
+
+/** Trilhas com horas válidas e ainda sem certificado: aparecem para a empresa como "em formação", nunca como habilidade. */
+function em_formacao(PDO $pdo, int $presoId): array
+{
+    $out = [];
+    foreach (progresso_trilhas($pdo, $presoId) as $t) {
+        if (!$t['certificado'] && $t['horas_validas'] > 0) {
+            $out[] = ['trilha_nome' => $t['trilha']['nome'], 'horas' => $t['horas_validas'], 'carga' => (int) $t['trilha']['carga_horaria']];
+        }
     }
     return $out;
 }
@@ -169,6 +182,7 @@ function perfil_para_empresa(PDO $pdo, int $empresaId, string $codigoPerfil): ?a
     $perfil['certificados'] = linhas($pdo, 'SELECT t.nome AS trilha_nome, t.habilidade, c.horas, c.emitido_em, i.nome AS instituicao_nome
         FROM certificados c JOIN trilhas t ON t.id = c.trilha_id JOIN instituicoes i ON i.id = t.instituicao_id
         WHERE c.preso_id = ? ORDER BY c.emitido_em', [$preso['id']]);
+    $perfil['em_formacao'] = em_formacao($pdo, (int) $preso['id']);
     $perfil['interesse_status'] = $status;
     $perfil['identidade'] = $status === 'aceito'
         ? ['nome' => $preso['nome_ficticio'], 'unidade_contato' => $preso['contato']]

@@ -96,6 +96,17 @@ function semear(PDO $pdo): void
         }
     }
 
+    // Preso 4 (Alfa, panificação certificada): na vitrine e a 4h de concluir Programação, para a demo
+    // mostrar "em formação" virar certificado com um só lançamento. Dias livres logo após o último lançamento.
+    $h = (float) horas_validas_por_trilha(lancamentos_do_preso($pdo, 4))[3];
+    $dia = new DateTimeImmutable((string) $pdo->query('SELECT MAX(data) FROM lancamentos WHERE preso_id = 4')->fetchColumn());
+    for (; $h < 156.0; $h += $x) {
+        $dia = $dia->modify('+1 day');
+        $x = min(4.0, 156.0 - $h);
+        $insLanc->execute([4, 3, $dia->format('Y-m-d'), $x, $dia->format('Y-m-d')]);
+    }
+    $pdo->exec('UPDATE presos SET opt_in_vitrine = 1 WHERE id = 4');
+
     // Preso 1 (Alfa, 30 dias de 4h = 10 dias remidos): falta grave com revogação de 2 dias (≤ 1/3).
     $pdo->exec("INSERT INTO revogacoes (preso_id, processo, data, dias, criado_em)
         VALUES (1, '0000001-11.2026.8.19.0000 (FICTÍCIO)', '2026-12-10', 2, '2026-12-10')");

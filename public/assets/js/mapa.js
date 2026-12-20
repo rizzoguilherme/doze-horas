@@ -20,7 +20,8 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     acesos,
     { fill: [apagado, veu], stroke: [contorno, acento] },
     { delay: stagger(0.15, { startDelay: 0.5 }), duration: 0.7, ease: "easeOut" }
-  );
+  ).then(() => acesos.forEach((p) => { p.style.removeProperty("fill"); p.style.removeProperty("stroke"); }));
+  // Sem o estilo inline deixado pela animação, o CSS de hover/foco volta a valer.
   for (const el of document.querySelectorAll("[data-contar]")) {
     const alvo = Number(el.dataset.contar);
     animate(0, alvo, { duration: 1.4, delay: 0.3, ease: "easeOut", onUpdate: (v) => (el.textContent = fmt.format(Math.round(v))) });

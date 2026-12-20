@@ -159,7 +159,7 @@ function test_revogacao_some_da_vitrine(): void
     definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
     registrar_revogacao($pdo, $c['unidadeA'], $c['presoA'], 'X', '2026-12-01', 1);
     $v = vitrine($pdo);
-    eq(['codigo_perfil', 'unidade_nome', 'uf', 'habilidades', 'horas_certificadas'], array_keys($v[0]));
+    eq(['codigo_perfil', 'unidade_nome', 'uf', 'habilidades', 'horas_certificadas', 'em_formacao'], array_keys($v[0]));
     eq(['Elétrica predial'], $v[0]['habilidades']);
     eq(12, $v[0]['horas_certificadas']);
     eq(1, count(vitrine($pdo, 'Elétrica')));
@@ -179,4 +179,22 @@ function test_totais_impacto(): void
     eq(1, $t['total']['certificados']);
     eq(1, $t['estados']['RJ']['dias_remidos']);
     eq(0.0, $t['estados']['MG']['horas']);
+}
+
+function test_em_formacao_aparece_sem_certificar(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $pdo->exec("INSERT INTO trilhas (id, nome, habilidade, carga_horaria, responsavel, conteudo, instituicao_id)
+        VALUES (2, 'Programação web básica', 'Programação', 160, 'Educador(a) Fictício(a)', 'HTML e CSS.', 1)");
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    lancar_horas($pdo, $c['unidadeA'], $c['presoA'], 2, '2026-11-10', 4, HOJE);
+    $v = vitrine($pdo);
+    eq(['Programação web básica'], $v[0]['em_formacao'], 'card mostra trilha em andamento');
+    eq(12, $v[0]['horas_certificadas'], 'horas em andamento não contam como certificadas');
+    eq(0, count(vitrine($pdo, 'Programação')), 'filtro só por habilidade certificada');
+    $p = perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA');
+    eq([['trilha_nome' => 'Programação web básica', 'horas' => 4.0, 'carga' => 160]], $p['em_formacao']);
 }
