@@ -1,0 +1,201 @@
+# Entendimento do projeto — Doze Horas
+
+[← Apresentação do projeto](../README.md)
+
+## 1. O que motivou você a fazer esse projeto?
+
+**Resposta:**
+
+Escolhi a volta das pessoas presas à sociedade, porque é onde a Segurança Pública mais perde para si mesma. O estudo do Departamento Penitenciário Nacional com a UFPE mostra que 21,2% das pessoas que saem do sistema prisional voltam a ele em até um ano, e 33,5% em até cinco anos (B3). Uma pesquisa anterior do IPEA com o CNJ, em cinco estados, chegou a 24,4% (B4). Cada reincidência é um novo crime, uma nova vítima e uma nova vaga ocupada.
+
+O que me chamou a atenção é que a lei já oferece uma saída. A Lei de Execução Penal desconta um dia de pena a cada 12 horas de estudo, inclusive em cursos profissionalizantes (B1, art. 126), e o CNJ reconhece a capacitação profissional como atividade que dá direito à remição (B2). Mesmo assim, só cerca de 22,5% da população prisional estava em atividades educacionais no segundo semestre de 2024: 151.666 de 674.016 pessoas em celas físicas (B5, cálculo meu a partir dos números divulgados).
+
+E quem estuda esbarra num segundo muro na saída. Num estudo com egressos acompanhados em Minas Gerais, só 10,3% tinham carteira assinada e 40,2% estavam desempregados; o estigma de ex-detento aparece como barreira (B6). A pessoa aprendeu uma profissão, mas não tem como provar isso a quem contrata, e quem contrata vê primeiro a ficha, não a habilidade.
+
+O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzir a pena pode comprovar a habilidade para o emprego, desde que a identidade fique protegida até a pessoa decidir.
+
+## 2. Qual o impacto social do seu projeto?
+
+**Resposta:**
+
+**Quem é afetado e quem usa.**
+
+- A **pessoa presa que estuda** é a beneficiária. Ela não acessa o sistema (em geral não há internet nas unidades), mas é dona das duas decisões que importam: aparecer ou não na vitrine e aceitar ou não um contato.
+- A **equipe da unidade prisional** lança as horas, emite os certificados e registra as respostas.
+- A **empresa** procura mão de obra com habilidade comprovada.
+- **Qualquer pessoa** (um juízo, um empregador, a própria família) pode conferir um certificado pelo código.
+
+**O que muda.**
+
+1. **Na pena.** As horas deixam de ficar em listas soltas. O sistema aplica a regra da lei e mostra quantos dias foram remidos e quanto foi revogado por falta grave (B1, art. 127), o que dá à unidade um relatório pronto para levar ao juízo.
+2. **Na prova.** O certificado tem um código público: quem recebe o documento confere a trilha, as horas e a unidade sem precisar confiar em papel.
+3. **No estigma.** A empresa avalia primeiro a competência (habilidade e horas certificadas) e só depois, se a pessoa aceitar, descobre quem ela é. A falta grave e a pena nunca aparecem para a empresa. Essa inversão de ordem é o centro do projeto.
+
+**Como cresce.** Cada unidade é um cadastro, não um sistema novo: incluir uma unidade em outro estado acende esse estado no mapa da página inicial sem mudar o código. As trilhas são dados (nome, habilidade, carga horária, instituição certificadora), como pede o art. 4º da Resolução CNJ 391 (B2). O código é aberto, roda em hospedagem compartilhada barata e troca SQLite por MySQL só com a configuração, então uma secretaria estadual ou uma ONG de educação prisional pode subir uma cópia.
+
+**Como verificar o impacto.** A própria página inicial mostra os indicadores, calculados a partir dos lançamentos: estados e unidades participantes, horas válidas, dias remidos, certificados emitidos, interesses de empresas e contatos aceitos. Num piloto real, o indicador decisivo seria cruzar esses dados com a empregabilidade e a reincidência dos egressos que passaram pelo sistema, nos mesmos termos dos estudos B3 e B6. Os números desta entrega são **fictícios** e servem só para demonstrar o funcionamento.
+
+## 3. Como o seu projeto funciona?
+
+**Resposta:**
+
+**Percurso principal.**
+
+1. A unidade lança as horas de estudo de uma pessoa numa trilha (data e horas).
+2. O sistema valida e calcula:
+   - no máximo 4 horas válidas por dia, somando todas as trilhas, para que 12 horas se distribuam em pelo menos 3 dias, como exige a lei (B1, art. 126, §1º, I);
+   - 12 horas válidas = 1 dia remido.
+   - A remição é recalculada a cada consulta a partir dos lançamentos; nada fica guardado que possa divergir.
+3. Ao completar a carga horária, a unidade emite um certificado com código público `DH-XXXX-XXXX`, em nome da instituição certificadora da trilha (fictícia nesta entrega, porque pela lei quem certifica é a autoridade educacional, B1, art. 126, §2º).
+4. Se houver falta grave, a unidade registra a decisão judicial e os dias revogados. O sistema recusa revogar mais de 1/3 do tempo remido até a data da decisão (B1, art. 127).
+5. Com a autorização da pessoa, o perfil anônimo `P-XXXX` entra na vitrine. A empresa filtra por habilidade e manifesta interesse.
+6. A unidade pergunta à pessoa e registra a resposta. Só com o aceite a empresa vê o nome e o contato da unidade.
+7. Qualquer pessoa confere um certificado em **Verificar certificado**, que mostra trilha, horas, instituição, unidade e data, sem nome.
+
+**Tecnologias e por quê.**
+
+- **PHP 8.4 puro com SQLite via PDO.** A entrega precisava rodar na HostGator, em hospedagem compartilhada. PHP roda nativo lá, sem build e sem servidor de aplicação; SQLite é um arquivo, guardado fora da pasta pública.
+- **Por que não um site só no navegador.** Um certificado emitido num navegador não poderia ser verificado em outro.
+- **Interface.** HTML, CSS e JavaScript sem framework, com um design system próprio: tema escuro de documentário, um único acento verde-azulado, serifa nos títulos e números em fonte mono.
+- **Animações e ícones.** Motion anima o mapa e a vitrine (B8); Lucide fornece os ícones (B9).
+- **Mapa.** Gerado a partir da malha territorial pública do IBGE (B7).
+- **Desenvolvimento.** Feito com o Claude Code como assistente de programação; as regras e decisões foram revisadas por mim.
+
+**Dados.** Todas as pessoas, unidades, empresas, instituições, processos e números são **fictícios**, criados por um script determinístico (`app/seed.php`):
+
+- 4 unidades em RJ, MG, RN e BA;
+- 16 pessoas com nomes inventados;
+- 3 trilhas (elétrica predial, panificação, programação web básica);
+- 3 empresas e 437 lançamentos que respeitam o teto diário.
+
+A interface marca tudo como "Dados fictícios". Os contatos usam o domínio reservado `exemplo.invalid`. Só a malha do mapa (IBGE) e as regras legais são reais.
+
+**O que funciona.** O percurso completo está no ar na HostGator, com 27 testes automatizados das regras (teto diário, 12h = 1 dia, limite de 1/3, isolamento entre unidades, anonimato da vitrine, certificados, seed). O avaliador pode restaurar os dados de demonstração a qualquer momento.
+
+**Limitações.**
+
+- O login é de demonstração, sem senha.
+- Não há integração com o SEEU (Sistema Eletrônico de Execução Unificado).
+- As trilhas vêm do seed, sem tela de cadastro.
+- O acréscimo de 1/3 do art. 126, §5º, não foi aplicado, porque vale para a conclusão do ensino fundamental, médio ou superior, e não para cursos de habilidade (B1).
+
+## 4. Faça o pitch do seu projeto
+
+**Resposta:**
+
+**O problema.** Um em cada três egressos volta ao sistema prisional em até cinco anos (B3). A lei já premia quem estuda na prisão com um dia a menos de pena a cada 12 horas (B1), mas na saída a habilidade aprendida não vale como prova, e o estigma fala mais alto: só 10,3% dos egressos acompanhados em Minas Gerais tinham carteira assinada (B6).
+
+**A solução.** O **Doze Horas** transforma cada hora de estudo em duas provas: uma para o juiz e outra para o empregador. A unidade lança as horas, o sistema calcula a remição dentro da lei e emite um certificado verificável. A empresa encontra um perfil anônimo pela habilidade e só conhece a pessoa se ela aceitar.
+
+![Página inicial: estados participantes acendem no mapa e os totais são calculados ao vivo](imagens/01-inicio-mapa.png)
+
+A unidade lança as horas e vê, para cada pessoa, horas válidas, dias remidos e revogações. O teto de 4 horas por dia e o limite de 1/3 da falta grave são aplicados pelo sistema.
+
+![Painel da unidade com as pessoas e seus saldos de remição](imagens/02-painel-unidade.png)
+
+![Detalhe da pessoa: trilhas, lançamento de horas, vitrine anônima e falta grave](imagens/03-detalhe-pessoa.png)
+
+A empresa vê habilidades e horas, nunca nomes, pena ou falta grave.
+
+![Vitrine de perfis anônimos para empresas](imagens/04-vitrine-empresa.png)
+
+Só depois do aceite da pessoa a empresa vê o nome e o contato da unidade.
+
+![Perfil com contato aceito pela pessoa](imagens/05-perfil-aceito.png)
+
+Qualquer um confere o certificado pelo código, sem expor a identidade.
+
+![Verificação pública de certificado](imagens/06-verificacao-certificado.png)
+
+**Para quem e por que importa.** Para unidades prisionais que precisam comprovar a remição, para empresas que querem contratar com segurança e, principalmente, para quem estudou e merece ser visto pela habilidade antes da ficha. Cada estado que entra é um cadastro, não um sistema novo: o mapa acende. *Cada hora de estudo vira um dia a menos de pena e um ponto a mais de confiança.*
+
+## Bibliografia
+
+### B1 — Lei nº 7.210, de 11 de julho de 1984 (Lei de Execução Penal)
+
+- **Autor ou instituição:** Presidência da República (Planalto)
+- **Publicação:** 1984, texto compilado com alterações posteriores
+- **Link ou identificação da fonte:** https://www.planalto.gov.br/ccivil_03/leis/l7210.htm
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:**
+  - art. 126, §1º, I: 1 dia de pena a cada 12 horas de estudo, divididas em no mínimo 3 dias, incluindo ensino profissionalizante e requalificação profissional;
+  - §2º: certificação pelas autoridades educacionais;
+  - §5º: acréscimo de 1/3 só na conclusão de ensino fundamental, médio ou superior;
+  - art. 127: falta grave revoga até 1/3 do tempo remido;
+  - art. 128: tempo remido conta como pena cumprida.
+- **Onde foi utilizada:** perguntas 1, 2, 3 e 4; regras do sistema (`app/remicao.php`); limitações no README.
+
+### B2 — Resolução CNJ nº 391, de 10 de maio de 2021
+
+- **Autor ou instituição:** Conselho Nacional de Justiça
+- **Publicação:** 2021
+- **Link ou identificação da fonte:** https://atos.cnj.jus.br/atos/detalhar/3918
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:**
+  - art. 2º, parágrafo único, II: práticas educativas não escolares incluem capacitação profissional;
+  - art. 3º: contam as horas de efetiva participação;
+  - art. 4º: cada atividade precisa de projeto com carga horária, responsável e conteúdo (modelo das "trilhas").
+- **Onde foi utilizada:** perguntas 1 e 2; modelo de dados das trilhas.
+
+### B3 — Reincidência criminal no Brasil (relatório prévio)
+
+- **Autor ou instituição:** Departamento Penitenciário Nacional (Depen, atual Senappen), com a Universidade Federal de Pernambuco
+- **Publicação:** 2022
+- **Link ou identificação da fonte:** https://www.gov.br/senappen/pt-br/assuntos/noticias/depen-divulga-relatorio-previo-de-estudo-inedito-sobre-reincidencia-criminal-no-brasil
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** reincidência de 21,2% em até 1 ano e de 33,5% em até 5 anos, pela definição 1 do estudo. O valor de 38,9%, que circula na imprensa, não foi usado por não constar da tabela oficial.
+- **Onde foi utilizada:** perguntas 1, 2 e 4.
+
+### B4 — Reincidência criminal no Brasil (relatório de pesquisa)
+
+- **Autor ou instituição:** Instituto de Pesquisa Econômica Aplicada (IPEA) e Conselho Nacional de Justiça
+- **Publicação:** 2015
+- **Link ou identificação da fonte:** https://www.cnj.jus.br/um-em-cada-quatro-condenados-reincide-no-crime-aponta-pesquisa
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** taxa de reincidência de 24,4% numa amostra de cinco unidades da federação.
+- **Onde foi utilizada:** pergunta 1.
+
+### B5 — Senappen divulga informações penitenciárias referentes ao segundo semestre de 2024
+
+- **Autor ou instituição:** Agência Gov (EBC), com dados do SISDEPEN/Senappen
+- **Publicação:** abril de 2025
+- **Link ou identificação da fonte:** https://agenciagov.ebc.com.br/noticias/202504/senappen-divulga-informacoes-penitenciarias-referentes-ao-segundo-semestre-de-2024
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** 151.666 pessoas em atividades educacionais e 674.016 pessoas em celas físicas. O percentual de cerca de 22,5% é cálculo próprio a partir desses dois números, não um dado publicado pela fonte.
+- **Onde foi utilizada:** pergunta 1.
+
+### B6 — Estudo sobre egressos do sistema prisional em Minas Gerais (Programa de Inclusão Social de Egressos, 2017–2020)
+
+- **Autor ou instituição:** Dilemas: Revista de Estudos de Conflito e Controle Social (UFRJ), via SciELO
+- **Publicação:** artigo disponível na SciELO
+- **Link ou identificação da fonte:** https://www.scielo.br/j/dilemas/a/6hbFT3NpWGZtZMVJr5BgjNC?format=pdf&lang=pt
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** entre os egressos acompanhados, 10,3% com carteira assinada e 40,2% desempregados; o estigma de ex-detento aparece como barreira ao emprego.
+- **Onde foi utilizada:** perguntas 1, 2 e 4.
+
+### B7 — API de malhas geográficas v3 (unidades da federação do Brasil)
+
+- **Autor ou instituição:** Instituto Brasileiro de Geografia e Estatística (IBGE)
+- **Publicação:** serviço online
+- **Link ou identificação da fonte:** https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=UF
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** contornos das 27 UFs, convertidos em SVG por `tools/gerar_mapa.php`.
+- **Onde foi utilizada:** mapa da página inicial; pergunta 3.
+
+### B8 — Motion (biblioteca de animação para JavaScript)
+
+- **Autor ou instituição:** Motion Division
+- **Publicação:** versão 15.0.3, distribuída pelo npm e pelo CDN jsDelivr
+- **Link ou identificação da fonte:** https://motion.dev
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** funções `animate` e `stagger` para as animações do mapa e da vitrine.
+- **Onde foi utilizada:** `public/assets/js/mapa.js` e `vitrine.js`; pergunta 3.
+
+### B9 — Lucide (biblioteca de ícones)
+
+- **Autor ou instituição:** Lucide Contributors, licença ISC
+- **Publicação:** versão 0.469.0 (pacote `lucide-static`)
+- **Link ou identificação da fonte:** https://lucide.dev
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** ícones em SVG inline da interface.
+- **Onde foi utilizada:** `app/icons/`; pergunta 3.
