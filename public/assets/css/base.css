@@ -129,6 +129,28 @@ a:hover { color: var(--texto); }
 .acoes { display: flex; gap: var(--e-2); flex-wrap: wrap; margin: 0; }
 .cartao h3 { font-size: var(--t-m); font-family: var(--fonte-texto); font-weight: 600; margin: var(--e-5) 0 var(--e-2); }
 
+/* Vitrine: fichas de perfil anônimo */
+.fichas { display: grid; gap: var(--e-4); grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.ficha__link {
+  display: grid; gap: var(--e-3); height: 100%;
+  padding: var(--e-5); text-decoration: none; color: var(--texto);
+  background: var(--superficie); border: 1px solid var(--linha); border-top: 2px solid var(--acento-veu);
+  border-radius: var(--raio-painel);
+}
+.ficha__link:hover, .ficha__link:focus-visible { border-color: var(--texto-fraco); border-top-color: var(--acento); color: var(--texto); }
+.ficha__codigo { font-size: var(--t-l); color: var(--acento-forte); }
+.ficha__horas { display: flex; align-items: baseline; gap: var(--e-2); }
+.ficha__horas .numero { font-size: var(--t-xl); }
+.ficha__hab { font-size: var(--t-s); }
+.ficha__onde { font-size: var(--t-xs); display: flex; gap: var(--e-1); align-items: center; }
+.filtro { min-width: 14rem; margin: 0; }
+
+.identidade { display: grid; grid-template-columns: max-content 1fr; gap: var(--e-2) var(--e-5); margin: var(--e-4) 0; }
+.identidade dt { color: var(--texto-fraco); font-size: var(--t-s); }
+.identidade dd { margin: 0; }
+.verificar { max-width: 36rem; margin-bottom: var(--e-6); }
+.certificado { max-width: 40rem; border-top: 2px solid var(--acento); }
+
 .grade-2 { display: grid; gap: var(--e-5); grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
 .lista-limpa { list-style: none; padding: 0; margin: 0; }
 .vazio { text-align: left; padding: var(--e-7) 0; }
