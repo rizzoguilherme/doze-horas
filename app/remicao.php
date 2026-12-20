@@ -49,7 +49,7 @@ function validar_lancamento(float $horas, string $data, float $horasJaNoDia, str
         return 'Data inválida. Use o formato AAAA-MM-DD.';
     }
     if ($horas <= 0) {
-        return 'As horas devem ser maiores que zero.';
+        return 'O número de horas deve ser maior que zero.';
     }
     if ($horas > HORAS_POR_DIA_MAX) {
         return 'Máximo de 4 horas de estudo por dia.';
