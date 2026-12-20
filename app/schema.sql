@@ -1,0 +1,82 @@
+CREATE TABLE IF NOT EXISTS instituicoes (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS unidades (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    uf CHAR(2) NOT NULL,
+    cidade TEXT NOT NULL,
+    contato TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS empresas (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    setor TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY,
+    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa')),
+    nome TEXT NOT NULL,
+    unidade_id INTEGER NULL REFERENCES unidades(id) ON DELETE CASCADE,
+    empresa_id INTEGER NULL REFERENCES empresas(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS trilhas (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    habilidade TEXT NOT NULL,
+    carga_horaria INTEGER NOT NULL,
+    responsavel TEXT NOT NULL,
+    conteudo TEXT NOT NULL,
+    instituicao_id INTEGER NOT NULL REFERENCES instituicoes(id)
+);
+
+CREATE TABLE IF NOT EXISTS presos (
+    id INTEGER PRIMARY KEY,
+    unidade_id INTEGER NOT NULL REFERENCES unidades(id) ON DELETE CASCADE,
+    nome_ficticio TEXT NOT NULL,
+    codigo_perfil TEXT NOT NULL UNIQUE,
+    opt_in_vitrine INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS lancamentos (
+    id INTEGER PRIMARY KEY,
+    preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
+    trilha_id INTEGER NOT NULL REFERENCES trilhas(id),
+    data TEXT NOT NULL,
+    horas REAL NOT NULL,
+    criado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS certificados (
+    id INTEGER PRIMARY KEY,
+    preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
+    trilha_id INTEGER NOT NULL REFERENCES trilhas(id),
+    codigo TEXT NOT NULL UNIQUE,
+    emitido_em TEXT NOT NULL,
+    horas INTEGER NOT NULL,
+    UNIQUE (preso_id, trilha_id)
+);
+
+CREATE TABLE IF NOT EXISTS revogacoes (
+    id INTEGER PRIMARY KEY,
+    preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
+    processo TEXT NOT NULL,
+    data TEXT NOT NULL,
+    dias INTEGER NOT NULL,
+    criado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS interesses (
+    id INTEGER PRIMARY KEY,
+    empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceito', 'recusado')),
+    criado_em TEXT NOT NULL,
+    respondido_em TEXT NULL,
+    UNIQUE (empresa_id, preso_id)
+);
