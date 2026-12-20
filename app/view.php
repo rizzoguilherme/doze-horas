@@ -91,7 +91,6 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="icon" href="<?= asset('assets/img/favicon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= asset('assets/css/tokens.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/base.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>">
@@ -99,13 +98,7 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <body class="<?= e($classeCorpo) ?>">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="topo__dentro">
-  <a class="marca" href="<?= url() ?>" aria-label="Doze Horas, página inicial">
-    <svg class="marca__caderno" viewBox="0 0 24 24" aria-hidden="true">
-      <defs><linearGradient id="grad-marca" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--color-accent)"/><stop offset="1" stop-color="var(--color-azul)"/></linearGradient></defs>
-      <g fill="none" stroke="url(#grad-marca)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M16 2v20"/></g>
-    </svg>
-    <span class="marca__nome">Doze Horas</span>
-  </a>
+  <a class="marca" href="<?= url() ?>">Doze Horas <span class="marca__num">12h</span></a>
   <nav class="topo__nav" aria-label="Principal">
     <?php foreach ($links as $href => $rotulo): ?>
       <a href="<?= url($href) ?>"<?= $ativo === $href ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>

@@ -17,10 +17,8 @@
   max-width: var(--container); margin-inline: auto; padding: var(--space-md) var(--gutter);
   display: flex; align-items: center; gap: var(--space-lg); flex-wrap: wrap;
 }
-.marca { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-3xs); color: var(--color-ink); text-decoration: none; }
-.marca__caderno { width: 32px; height: 32px; transition: transform var(--dur-short) var(--ease-out); }
-.marca:hover .marca__caderno { transform: translateY(-2px); }
-.marca__nome { font: 600 var(--text-md)/1 var(--font-display); letter-spacing: var(--tracking-display); }
+.marca { display: flex; align-items: baseline; gap: var(--space-xs); font: 600 var(--text-lg)/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); text-decoration: none; }
+.marca__num { font: 500 var(--text-sm)/1 var(--font-outlier); color: var(--color-accent); }
 .topo__nav { display: flex; gap: var(--space-lg); flex: 1; flex-wrap: wrap; }
 .topo__nav a { font: 500 var(--text-sm)/1.2 var(--font-body); color: var(--color-muted); text-decoration: none; padding-block: var(--space-2xs); border-bottom: var(--rule-bar) solid transparent; }
 .topo__nav a:hover { color: var(--color-ink); }
