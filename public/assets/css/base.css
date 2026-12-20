@@ -86,7 +86,8 @@ a:hover { color: var(--texto); }
 
 /* Painéis e tabelas */
 .cartao { background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-painel); padding: var(--e-5); }
-.cartao + .cartao { margin-top: var(--e-5); }
+.cartao + .cartao, .grade-2 + .cartao { margin-top: var(--e-5); }
+.grade-2 > .cartao { margin-top: 0; }
 .cartao h2 { font-size: var(--t-l); }
 .tabela { width: 100%; border-collapse: collapse; font-size: var(--t-s); }
 .tabela th { text-align: left; font-weight: 500; color: var(--texto-fraco); padding: var(--e-2) var(--e-3); border-bottom: 1px solid var(--linha); }
@@ -115,6 +116,18 @@ a:hover { color: var(--texto); }
 .cabeca { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--e-5); flex-wrap: wrap; margin-bottom: var(--e-6); }
 .cabeca p { color: var(--texto-fraco); margin: 0; }
 .voltar { display: inline-flex; gap: var(--e-1); align-items: center; font-size: var(--t-s); margin-bottom: var(--e-4); color: var(--texto-fraco); text-decoration: none; }
+
+/* Faixa de números no topo dos painéis */
+.resumo { display: flex; flex-wrap: wrap; gap: var(--e-5) var(--e-7); margin: 0 0 var(--e-6); padding-bottom: var(--e-5); border-bottom: 1px solid var(--linha); }
+.resumo > div { display: grid; gap: var(--e-2); max-width: 14rem; }
+.resumo .fraco { font-size: var(--t-s); line-height: 1.35; }
+
+.trilhas { display: grid; gap: var(--e-5); }
+.trilhas__topo { display: flex; justify-content: space-between; gap: var(--e-3); margin-bottom: var(--e-2); }
+.trilhas__acao { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); font-size: var(--t-s); }
+.trilhas__acao form { margin: 0; }
+.acoes { display: flex; gap: var(--e-2); flex-wrap: wrap; margin: 0; }
+.cartao h3 { font-size: var(--t-m); font-family: var(--fonte-texto); font-weight: 600; margin: var(--e-5) 0 var(--e-2); }
 
 .grade-2 { display: grid; gap: var(--e-5); grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); align-items: start; }
 .lista-limpa { list-style: none; padding: 0; margin: 0; }
