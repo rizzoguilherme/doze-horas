@@ -4,8 +4,6 @@
 /* Hallmark · pre-emit critique: P4 H3 E4 S4 R4 V3 · weakest: H, the hero head is the user's 15-word motto, kept and set at display-s so the sentence and actions stay above the fold */
 /* Hallmark · waive 44b-head-length · the motto is the owner's chosen line, kept verbatim */
 /* Hallmark · waive motion-reveal · the theme keeps still; the map's light-up is the user's Vox reference, the page's only reveal */
-@import url("./tokens.css");
-@import url("./base.css");
 
 /* Chrome */
 .pular { position: absolute; left: -999px; }

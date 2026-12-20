@@ -79,4 +79,4 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
   </ol>
 </section>
 <script type="application/json" id="dados-mapa"><?= json_encode($dadosJs, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>
-<?php layout_fim('<script type="module" src="' . url('assets/js/mapa.js') . '"></script>');
+<?php layout_fim('<script type="module" src="' . asset('assets/js/mapa.js') . '"></script>');

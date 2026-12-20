@@ -11,6 +11,13 @@ function url(string $caminho = ''): string
     return '/' . ltrim($caminho, '/');
 }
 
+/** URL de arquivo estático com a data de modificação: o Cloudflare da hospedagem guarda CSS/JS por 4h. */
+function asset(string $caminho): string
+{
+    $v = @filemtime(rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/\\') . '/' . ltrim($caminho, '/'));
+    return url($caminho) . ($v ? '?v=' . $v : '');
+}
+
 function numero(float|int $n): string
 {
     $casas = fmod((float) $n, 1.0) === 0.0 ? 0 : 1;
@@ -73,7 +80,9 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="<?= url('assets/css/app.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/tokens.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/base.css') ?>">
+<link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>">
 </head>
 <body class="<?= e($classeCorpo) ?>">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
