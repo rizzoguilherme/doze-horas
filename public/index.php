@@ -3,12 +3,7 @@ require __DIR__ . '/bootstrap.php';
 $dados = totais_impacto(app_db());
 $t = $dados['total'];
 
-$nomes = ['AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia', 'CE' => 'Ceará',
-    'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo', 'GO' => 'Goiás', 'MA' => 'Maranhão', 'MT' => 'Mato Grosso',
-    'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais', 'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná',
-    'PE' => 'Pernambuco', 'PI' => 'Piauí', 'RJ' => 'Rio de Janeiro', 'RN' => 'Rio Grande do Norte',
-    'RS' => 'Rio Grande do Sul', 'RO' => 'Rondônia', 'RR' => 'Roraima', 'SC' => 'Santa Catarina', 'SP' => 'São Paulo',
-    'SE' => 'Sergipe', 'TO' => 'Tocantins'];
+$nomes = estados_br();
 
 // Estados participantes já saem acesos e focáveis do servidor: sem JS (ou com reduced-motion) o mapa está completo.
 $svg = file_get_contents(__DIR__ . '/assets/img/brasil.svg');

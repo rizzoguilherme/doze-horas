@@ -5,7 +5,12 @@ $pdo = app_db();
 $habilidade = trim((string) ($_GET['habilidade'] ?? ''));
 $habilidades = array_column(linhas($pdo, 'SELECT DISTINCT habilidade FROM trilhas ORDER BY habilidade'), 'habilidade');
 if (!in_array($habilidade, $habilidades, true)) $habilidade = '';
-$perfis = vitrine($pdo, $habilidade ?: null);
+$estados = estados_br();
+$ufs = array_column(linhas($pdo, 'SELECT DISTINCT uf FROM unidades ORDER BY uf'), 'uf');
+usort($ufs, fn($a, $b) => strcmp($estados[$a] ?? $a, $estados[$b] ?? $b));
+$uf = strtoupper(trim((string) ($_GET['uf'] ?? '')));
+if (!in_array($uf, $ufs, true)) $uf = '';
+$perfis = vitrine($pdo, $habilidade ?: null, $uf ?: null);
 
 layout_inicio('Vitrine de perfis', 'empresa/index.php');
 ?>
@@ -21,12 +26,18 @@ layout_inicio('Vitrine de perfis', 'empresa/index.php');
         <?php foreach ($habilidades as $h): ?><option<?= $h === $habilidade ? ' selected' : '' ?>><?= e($h) ?></option><?php endforeach; ?>
       </select>
     </label>
+    <label class="campo"><span>Estado</span>
+      <select name="uf" onchange="this.form.submit()">
+        <option value="">Todos</option>
+        <?php foreach ($ufs as $u): ?><option value="<?= e($u) ?>"<?= $u === $uf ? ' selected' : '' ?>><?= e($estados[$u] ?? $u) ?></option><?php endforeach; ?>
+      </select>
+    </label>
     <noscript><button class="btn" type="submit">Filtrar</button></noscript>
   </form>
 </div>
 
 <?php if (!$perfis): ?>
-  <section class="vazio"><p>Nenhum perfil com essa habilidade no momento. <a href="<?= url('empresa/index.php') ?>">Ver todos os perfis</a></p></section>
+  <section class="vazio"><p>Nenhum perfil com esse filtro no momento. <a href="<?= url('empresa/index.php') ?>">Ver todos os perfis</a></p></section>
 <?php else: ?>
 <ul class="lista-limpa fichas">
   <?php foreach ($perfis as $p): ?>

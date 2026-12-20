@@ -166,6 +166,19 @@ function test_revogacao_some_da_vitrine(): void
     eq(0, count(vitrine($pdo, 'Panificação')));
 }
 
+function test_vitrine_filtra_por_estado(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    eq(1, count(vitrine($pdo, null, 'RJ')), 'estado da unidade');
+    eq(0, count(vitrine($pdo, null, 'MG')), 'outro estado');
+    eq(1, count(vitrine($pdo, 'Elétrica', 'RJ')), 'habilidade e estado juntos');
+    eq(0, count(vitrine($pdo, 'Panificação', 'RJ')));
+}
+
 function test_totais_impacto(): void
 {
     $pdo = pdo_teste();

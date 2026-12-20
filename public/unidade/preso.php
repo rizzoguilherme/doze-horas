@@ -126,11 +126,14 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
     <h2 id="t-falta"><?= icone('gavel') ?> Falta grave</h2>
     <p class="fraco">Por decisão judicial, até 1/3 do tempo remido pode ser revogado (LEP, art. 127). Registre aqui a decisão. Ela não aparece para empresas.</p>
     <?php if ($revogacoes): ?>
-      <table class="tabela"><tbody>
+      <ul class="lista-limpa trilhas">
       <?php foreach ($revogacoes as $r): ?>
-        <tr><td class="num"><?= data_br($r['data']) ?></td><td class="num"><?= e($r['processo']) ?></td><td class="num"><?= (int) $r['dias'] ?> dia(s)</td></tr>
+        <li>
+          <div class="trilhas__topo"><span class="num"><?= data_br($r['data']) ?></span><span class="num"><?= (int) $r['dias'] ?> dia(s)</span></div>
+          <small class="num fraco">Processo <?= e($r['processo']) ?></small>
+        </li>
       <?php endforeach; ?>
-      </tbody></table>
+      </ul>
     <?php endif; ?>
     <form class="form" method="post">
       <?= csrf_campo() ?><input type="hidden" name="acao" value="revogar">

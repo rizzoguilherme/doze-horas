@@ -18,6 +18,17 @@ function asset(string $caminho): string
     return url($caminho) . ($v ? '?v=' . $v : '');
 }
 
+/** Sigla => nome das 27 UFs. */
+function estados_br(): array
+{
+    return ['AC' => 'Acre', 'AL' => 'Alagoas', 'AP' => 'Amapá', 'AM' => 'Amazonas', 'BA' => 'Bahia', 'CE' => 'Ceará',
+    'DF' => 'Distrito Federal', 'ES' => 'Espírito Santo', 'GO' => 'Goiás', 'MA' => 'Maranhão', 'MT' => 'Mato Grosso',
+    'MS' => 'Mato Grosso do Sul', 'MG' => 'Minas Gerais', 'PA' => 'Pará', 'PB' => 'Paraíba', 'PR' => 'Paraná',
+    'PE' => 'Pernambuco', 'PI' => 'Piauí', 'RJ' => 'Rio de Janeiro', 'RN' => 'Rio Grande do Norte',
+    'RS' => 'Rio Grande do Sul', 'RO' => 'Rondônia', 'RR' => 'Roraima', 'SC' => 'Santa Catarina', 'SP' => 'São Paulo',
+    'SE' => 'Sergipe', 'TO' => 'Tocantins'];
+}
+
 function numero(float|int $n): string
 {
     $casas = fmod((float) $n, 1.0) === 0.0 ? 0 : 1;

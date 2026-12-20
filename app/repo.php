@@ -135,12 +135,13 @@ function definir_opt_in(PDO $pdo, int $unidadeId, int $presoId, bool $sim): void
 }
 
 /** Presos com opt-in e ≥1 certificado. Nunca expõe nome nem revogações. */
-function vitrine(PDO $pdo, ?string $habilidade = null): array
+function vitrine(PDO $pdo, ?string $habilidade = null, ?string $uf = null): array
 {
     $presos = linhas($pdo, 'SELECT p.id, p.codigo_perfil, u.nome AS unidade_nome, u.uf
         FROM presos p JOIN unidades u ON u.id = p.unidade_id
         WHERE p.opt_in_vitrine = 1 AND EXISTS (SELECT 1 FROM certificados c WHERE c.preso_id = p.id)
-        ORDER BY p.codigo_perfil');
+          AND (:uf IS NULL OR u.uf = :uf)
+        ORDER BY p.codigo_perfil', ['uf' => $uf ?: null]);
     $out = [];
     foreach ($presos as $p) {
         $certs = linhas($pdo, 'SELECT t.nome, t.habilidade, c.horas FROM certificados c JOIN trilhas t ON t.id = c.trilha_id

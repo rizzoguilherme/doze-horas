@@ -120,7 +120,8 @@
 .identidade dt { color: var(--color-muted); font-size: var(--text-sm); }
 .identidade dd { margin: 0; color: var(--color-ink); }
 .vazio { padding: var(--space-xl) 0; border-top: var(--rule-hair) solid var(--color-rule); }
-.filtro { min-width: 14rem; margin: 0; }
+.filtro { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-md); margin: 0; }
+.filtro .campo { min-width: 12rem; }
 
 /* Página inicial */
 .inicio { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-columns); align-items: center; }
@@ -149,7 +150,7 @@
 .passos strong { color: var(--color-ink); font-weight: 500; }
 
 /* Telas internas: folhas com régua firme no topo, sem caixa nem sombra */
-.cartao { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-lg); display: grid; gap: var(--space-md); align-content: start; }
+.cartao { background: var(--color-sheet); border-top: var(--rule-bar) solid var(--color-rule-2); padding: var(--space-lg); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); align-content: start; }
 .cartao + .cartao, .grade-2 + .cartao, .cartao + .grade-2 { margin-top: var(--space-xl); }
 .grade-2 > .cartao { margin-top: 0; }
 .cartao h2 { font-size: var(--text-title); display: flex; align-items: center; gap: var(--space-xs); }
