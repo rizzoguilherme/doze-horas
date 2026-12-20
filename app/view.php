@@ -98,7 +98,16 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <body class="<?= e($classeCorpo) ?>">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="topo__dentro">
-  <a class="marca" href="<?= url() ?>">Doze Horas <span class="marca__num">12h</span></a>
+  <a class="marca" href="<?= url() ?>" aria-label="Doze Horas, página inicial">
+    <span class="marca__doze">Doze</span><svg class="marca__caderno" viewBox="0 0 32 40" aria-hidden="true">
+      <defs><linearGradient id="grad-caderno" x1="0" y1="0" x2="1" y2="1"><stop offset="0.1" stop-color="var(--color-accent)"/><stop offset="0.9" stop-color="var(--color-azul)"/></linearGradient></defs>
+      <rect x="7" y="2" width="23" height="36" rx="3.5" fill="url(#grad-caderno)"/>
+      <rect x="26.5" y="4" width="2" height="32" rx="1" fill="var(--color-paper)" opacity=".3"/>
+      <rect x="12" y="9" width="12" height="6" rx="1.5" fill="var(--color-paper)" opacity=".75"/>
+      <path d="M20 26v10l2.5-2 2.5 2V26z" fill="var(--color-paper)" opacity=".45"/>
+      <g fill="var(--color-ink)"><rect x="3" y="7" width="8" height="2.6" rx="1.3"/><rect x="3" y="13" width="8" height="2.6" rx="1.3"/><rect x="3" y="19" width="8" height="2.6" rx="1.3"/><rect x="3" y="25" width="8" height="2.6" rx="1.3"/><rect x="3" y="31" width="8" height="2.6" rx="1.3"/></g>
+    </svg><span class="marca__horas">Horas</span>
+  </a>
   <nav class="topo__nav" aria-label="Principal">
     <?php foreach ($links as $href => $rotulo): ?>
       <a href="<?= url($href) ?>"<?= $ativo === $href ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
@@ -110,7 +119,7 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
       <span class="topo__quem"><?= e(nome_usuario()) ?></span>
       <form method="post" action="<?= url('sair.php') ?>"><?= csrf_campo() ?><button class="btn btn--quieto" type="submit">Sair</button></form>
     <?php else: ?>
-      <a class="btn btn--quieto" href="<?= url('entrar.php') ?>">Entrar</a>
+      <a class="btn btn--acento btn--chamada" href="<?= url('entrar.php') ?>">Entrar <span class="btn__seta"><?= icone('arrow-right') ?></span></a>
     <?php endif; ?>
   </div>
 </div></header>

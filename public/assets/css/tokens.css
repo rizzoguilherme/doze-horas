@@ -23,6 +23,8 @@
   --color-rule-2: oklch(82% 0.012 240);
   --color-accent: oklch(70% 0.170 350);
   --color-accent-2: oklch(77% 0.140 350);
+  --color-azul: oklch(83% 0.085 232);   /* segunda cor: azul claro de sistema público */
+  --color-azul-veil: oklch(83% 0.085 232 / 0.16);
   --color-accent-ink: oklch(16% 0.020 245);
   --color-accent-veil: oklch(70% 0.170 350 / 0.3);
   --color-focus: oklch(78% 0.150 350);

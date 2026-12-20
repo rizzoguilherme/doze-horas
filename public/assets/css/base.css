@@ -10,7 +10,7 @@ body {
 }
 ::selection { background: var(--color-accent-veil); color: var(--color-ink); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-a { color: var(--color-ink); text-decoration-color: var(--color-accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a { color: var(--color-ink); text-decoration-color: var(--color-azul); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
 h1, h2, h3 {
   margin: 0; color: var(--color-ink); font-family: var(--font-display); font-weight: var(--display-weight);
