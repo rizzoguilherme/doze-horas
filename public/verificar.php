@@ -23,6 +23,7 @@ layout_inicio('Verificar certificado', 'verificar.php');
   </div>
 </div>
 
+<?php ob_start(); ?>
 <form class="form form--linha verificar" method="get">
   <label class="campo"><span>Código do certificado</span><input name="codigo" value="<?= e($codigo) ?>" placeholder="DH-XXXX-XXXX" autocomplete="off" spellcheck="false" required></label>
   <div><button class="btn btn--acento" type="submit"><?= icone('search') ?>Verificar</button></div>
@@ -36,6 +37,8 @@ layout_inicio('Verificar certificado', 'verificar.php');
     <?php endforeach; ?>
   </p>
 <?php endif; ?>
+
+<?php $busca = ob_get_clean(); if (!$cert) echo $busca; ?>
 
 <?php if ($codigo !== '' && $cert): ?>
   <section class="certificado" aria-live="polite">
@@ -64,4 +67,5 @@ layout_inicio('Verificar certificado', 'verificar.php');
 <?php elseif ($codigo !== ''): ?>
   <p class="aviso aviso--erro" role="status" aria-live="polite"><?= icone('x') ?>Certificado não encontrado. Confira o código (formato DH-XXXX-XXXX) ou teste um dos exemplos acima.</p>
 <?php endif; ?>
+<?php if ($cert): ?><div class="bloco--espaco verificar-outro"><h2>Verificar outro código</h2><?= $busca ?></div><?php endif; ?>
 <?php layout_fim();

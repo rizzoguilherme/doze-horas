@@ -639,7 +639,7 @@
   .inicio > *, .mapa__onda, .barra > i, .certificado { animation: none !important; }
 }
 @media print {
-  .topo, .rodape, .verificar, .exemplos-codigo, .btn, .voltar, .extrato-acoes { display: none !important; }
+  .topo, .rodape, .verificar, .verificar-outro, .exemplos-codigo, .btn, .voltar, .extrato-acoes { display: none !important; }
   :root {
     color-scheme: light;
     --color-paper: #fff; --color-sheet: #fff; --color-paper-2: #f3f3f1; --color-paper-3: #ddd; --color-inset: #fff;
