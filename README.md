@@ -25,7 +25,7 @@ Quem usa: a equipe da unidade prisional (cadastra as pessoas e lança as horas),
 
 ## Versão entregue
 
-**Identificação da versão:** *(preenchida no congelamento do código, antes do envio do e-mail)*
+**Identificação da versão:** tag [`entrega-2026-12-21`](https://github.com/rizzoguilherme/doze-horas/releases/tag/entrega-2026-12-21). O hash completo do commit vai no e-mail de submissão.
 
 A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo ficam sem alteração e acessíveis de 21 a 25/12/2026. Restaurar os dados de demonstração pelo painel `/dev` recria o banco fictício e não altera o código entregue.
 
