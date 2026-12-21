@@ -35,16 +35,17 @@ $trilhasHome = linhas(app_db(), 'SELECT t.nome, t.carga_horaria, COUNT(o.id) AS 
 $ctaHref = destino_inicial($papel);
 $ctaTexto = match ($papel) {
     'unidade' => 'Abrir painel da unidade',
+    'escritorio' => 'Abrir painel do Escritório Social',
     'empresa' => 'Abrir vitrine de perfis',
     'dev' => 'Abrir painel Dev & IAM',
     default => 'Entrar na demonstração',
 };
 
-layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio');
+layout_inicio('Remição pelo estudo e pela leitura, ponte para o emprego', '', 'pagina-inicio');
 ?>
 <div class="inicio">
   <h1>Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.</h1>
-  <p class="inicio__frase">A unidade lança as horas, o certificado prova o estudo e a empresa conhece o perfil sem saber o nome (LEP, art.&nbsp;126).</p>
+  <p class="inicio__frase">A unidade lança as horas de estudo (12h = 1 dia) e os livros validados (4 dias por livro), o certificado prova o curso e a empresa vê o perfil sem saber o nome.</p>
   <div class="acoes">
     <a class="btn btn--acento" href="<?= url($ctaHref) ?>"><?= e($ctaTexto) ?></a>
     <a class="btn" href="<?= url('verificar.php') ?>">Verificar certificado</a>
@@ -77,8 +78,8 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
   <div class="mapa__painel" aria-live="polite">
     <article class="mapa__info" data-uf="">
       <p class="historia__rotulo">Simulação nacional</p>
-      <h3><?= $t['estados_participantes'] ?> estados já lançam horas de estudo.</h3>
-      <p>Cada 12 horas válidas viram 1 dia a menos de pena, calculado na hora, sem esperar relatório semestral. Clique num estado aceso para ver os números dele.</p>
+      <h3><?= $t['estados_participantes'] ?> estados já registram estudo e leitura.</h3>
+      <p>Cada 12 horas válidas valem 1 dia a menos de pena e cada livro validado soma 4 dias, tudo calculado na hora, sem esperar relatório semestral. Clique num estado aceso para ver os números dele.</p>
     </article>
     <?php foreach ($roteiro as $uf): $s = $dadosJs['estados'][$uf]; ?>
     <article class="mapa__info" id="info-<?= e($uf) ?>" data-uf="<?= e($uf) ?>" hidden>
@@ -127,7 +128,7 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
       </tbody>
       <tfoot><tr><td>Total</td><td class="num"><?= numero($t['horas']) ?></td><td class="num destaque"><?= numero($t['dias_remidos']) ?></td><td class="num"><?= numero($t['certificados']) ?></td></tr></tfoot>
     </table>
-    <p class="nota tabela__nota">A divisão por 12 horas é individual por pessoa (frações permanecem como saldo) e o total de dias remidos já desconta revogações por falta grave (LEP, art.&nbsp;127).</p>
+    <p class="nota tabela__nota">A divisão por 12 horas é individual por pessoa (frações ficam de saldo); o total de dias remidos soma os livros validados (4 dias por livro, Res. CNJ 391/2021) e já desconta revogações por falta grave (LEP, art.&nbsp;127).</p>
   </div>
 </section>
 
@@ -139,13 +140,13 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
   <ol class="passos">
     <li>
       <span class="passos__num">1</span>
-      <span class="passos__titulo">A unidade lança as horas</span>
-      <p>Até 4 horas por dia somando todas as trilhas, com conferência automática do limite da LEP.</p>
+      <span class="passos__titulo">A unidade registra estudo e leitura</span>
+      <p>Até 4 horas de estudo por dia, somando todas as trilhas, além dos livros lidos e validados pela comissão da unidade.</p>
     </li>
     <li>
       <span class="passos__num">2</span>
       <span class="passos__titulo">O sistema calcula a remição e certifica</span>
-      <p>Cada 12 horas válidas remem 1 dia de pena. Ao fim do curso, a pessoa recebe um certificado com código público de verificação.</p>
+      <p>Cada 12 horas válidas valem 1 dia a menos de pena e cada livro validado soma 4 dias (até 12 livros em 12 meses). Ao concluir o curso, a pessoa recebe um certificado com código público e QR Code.</p>
     </li>
     <li>
       <span class="passos__num">3</span>

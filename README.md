@@ -10,9 +10,9 @@
 
 ## Sobre o projeto
 
-A Lei de Execução Penal garante que cada 12 horas de estudo valem um dia a menos de pena (LEP, art. 126). Na prática, essas horas são registradas de forma dispersa, o que a pessoa aprendeu não vira prova que um empregador aceite e, na saída, o estigma fecha a porta antes de alguém olhar a habilidade.
+A Lei de Execução Penal desconta um dia de pena a cada 12 horas de estudo (LEP, art. 126), e a Resolução CNJ 391/2021 soma quatro dias por livro lido e validado por comissão, até 12 livros em 12 meses. Na prática, esses registros ficam soltos, o que a pessoa aprendeu não vira prova que um empregador aceite e, na saída, o estigma fecha a porta antes de alguém olhar a habilidade.
 
-O **Doze Horas** registra as horas de estudo que a unidade prisional lança e calcula a remição pelas regras da LEP e da Resolução CNJ 391/2021. Com esses registros, gera o extrato para a Vara de Execuções Penais e emite certificados que qualquer pessoa confere por código ou QR Code. Se a pessoa autorizar, as empresas veem um perfil anônimo com as habilidades certificadas, e o nome só aparece quando ela aceita o contato.
+O **Doze Horas** registra as horas de estudo e os livros validados que a unidade prisional lança e calcula a remição pelas regras da LEP e da Resolução CNJ 391/2021. Com esses registros, gera o extrato e o relatório mensal para a Vara de Execuções Penais e emite certificados que qualquer pessoa confere por código ou QR Code. Se a pessoa autorizar, as empresas veem um perfil anônimo com as habilidades certificadas, e o nome só aparece quando ela aceita o contato. Depois da saída, o acompanhamento passa ao Escritório Social do estado.
 
 Mote: *doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.*
 

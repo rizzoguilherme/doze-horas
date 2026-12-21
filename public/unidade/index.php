@@ -25,7 +25,7 @@ layout_inicio('Pessoas da unidade', 'unidade/index.php');
 <div class="cabeca">
   <div>
     <h1><?= e($unidade['nome']) ?></h1>
-    <p><?= e($unidade['cidade']) ?>,&nbsp;<?= e($unidade['uf']) ?>. Cada 12 horas válidas de estudo remem 1 dia de pena (LEP, art.&nbsp;126), com teto de 4 horas por dia.</p>
+    <p><?= e($unidade['cidade']) ?>,&nbsp;<?= e($unidade['uf']) ?>. Cada 12 horas válidas de estudo valem 1 dia de pena (teto de 4h por dia, LEP, art.&nbsp;126) e cada livro validado soma 4 dias (Res. CNJ 391/2021).</p>
   </div>
   <div class="acoes">
   <a class="btn" href="<?= url('unidade/relatorio.php') ?>">Relatório mensal para a VEP</a>

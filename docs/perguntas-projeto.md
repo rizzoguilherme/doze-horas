@@ -8,7 +8,7 @@
 
 Escolhi a volta das pessoas presas à sociedade, porque é onde a Segurança Pública mais perde para si mesma. O estudo do Departamento Penitenciário Nacional com a UFPE mostra que 21,2% das pessoas que saem do sistema prisional voltam a ele em até um ano, e 33,5% em até cinco anos (B3). Uma pesquisa anterior do IPEA com o CNJ, em cinco estados, chegou a 24,4% (B4). Cada reincidência é um novo crime, uma nova vítima e uma nova vaga ocupada.
 
-O que me chamou a atenção é que a lei já oferece uma saída. A Lei de Execução Penal desconta um dia de pena a cada 12 horas de estudo, inclusive em cursos profissionalizantes (B1, art. 126), e o CNJ reconhece a capacitação profissional como atividade que dá direito à remição (B2). Mesmo assim, só cerca de 22,5% da população prisional estava em atividades educacionais no segundo semestre de 2024: 151.666 de 674.016 pessoas em celas físicas (B5, cálculo meu a partir dos números divulgados).
+O que me chamou a atenção é que a lei já prevê dois caminhos de remição ligados à educação. A Lei de Execução Penal desconta um dia de pena a cada 12 horas de estudo, inclusive em cursos profissionalizantes (B1, art. 126), e a Resolução CNJ 391/2021 reconhece a capacitação profissional e a leitura: cada livro lido, com relatório validado por comissão, desconta 4 dias de pena, até 12 livros em 12 meses (B2, art. 5º). Mesmo assim, só cerca de 22,5% da população prisional estava em atividades educacionais no segundo semestre de 2024: 151.666 de 674.016 pessoas em celas físicas (B5, cálculo meu a partir dos números divulgados).
 
 E quem estuda esbarra num segundo muro na saída. Num estudo com egressos acompanhados em Minas Gerais, só 10,3% tinham carteira assinada e 40,2% estavam desempregados; o estigma de ex-detento aparece como barreira (B6). A pessoa aprendeu uma profissão, mas não tem como provar isso a quem contrata, e quem contrata vê primeiro a ficha, não a habilidade.
 
@@ -20,14 +20,15 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 **Quem é afetado e quem usa.**
 
-- A pessoa presa que estuda é quem se beneficia. Ela não acessa o sistema (em geral não há internet nas unidades), mas só ela decide se aparece na vitrine e se aceita um contato.
-- A equipe da unidade prisional lança as horas, emite os certificados e registra as respostas.
+- A pessoa presa que estuda ou lê é quem se beneficia. Ela não acessa o sistema (em geral não há internet nas unidades), mas só ela decide se aparece na vitrine e se aceita um contato.
+- A equipe da unidade prisional lança as horas de estudo, registra os livros validados, emite os certificados e registra as respostas.
+- O Escritório Social do estado entra no sistema depois da saída da pessoa, acompanha egressos da sua UF, gerencia a autorização na vitrine e registra a resposta a interesses de empresas.
 - A empresa procura gente com habilidade comprovada.
 - Qualquer pessoa (um juízo, um empregador, a família) pode conferir um certificado pelo código.
 
 **O que muda.**
 
-1. Na pena. As horas saem das listas soltas. O sistema aplica a regra da lei, inclusive a da leitura (4 dias por obra validada, B2, art. 5º), mostra quantos dias foram remidos e quantos foram revogados por falta grave (B1, art. 127), e a unidade leva ao juízo um relatório pronto.
+1. Na pena. As horas e as leituras saem das listas soltas. O sistema aplica a regra da lei para cursos (12h = 1 dia) e para livros (4 dias por livro validado, até 12 livros em 12 meses, B2, art. 5º), mostra quantos dias foram remidos e quantos foram revogados por falta grave (B1, art. 127), e a unidade leva ao juízo um relatório pronto.
 2. Na prova. O certificado tem um código público, e quem recebe o documento confere a trilha, as horas e a unidade na internet, sem depender do papel.
 3. No estigma. A empresa avalia primeiro a habilidade e as horas certificadas e só depois, se a pessoa aceitar, descobre quem ela é. A falta grave e a pena nunca aparecem para a empresa.
 4. Na saída. Quando a pessoa deixa a unidade, o contato com a empresa passa ao Escritório Social do estado, que acompanha egressos (B10). O certificado e o perfil continuam valendo.
@@ -47,7 +48,7 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 2. O sistema valida e calcula:
    - no máximo 4 horas válidas por dia, somando todas as trilhas, para que 12 horas se distribuam em pelo menos 3 dias, como exige a lei (B1, art. 126, §1º, I);
    - 12 horas válidas = 1 dia remido;
-   - na leitura, 4 dias por obra validada, até 12 obras em 12 meses (B2, art. 5º).
+   - na leitura, 4 dias por livro validado, até 12 livros em 12 meses (B2, art. 5º), exibidos como estante na ficha da pessoa.
    - A remição é recalculada a cada consulta a partir dos lançamentos; nada fica guardado que possa divergir.
 3. Ao completar a carga horária, a unidade emite um certificado com código público `DH-XXXX-XXXX`, em nome da instituição certificadora da trilha (fictícia nesta entrega, porque pela lei quem certifica é a autoridade educacional, B1, art. 126, §2º).
 4. Cursos da mesma área formam uma **especialização** (por exemplo, *Eletricista instalador*: NR-10, elétrica predial e energia solar). Com o certificado de todos os cursos, a especialização aparece concluída na ficha e no perfil para empresas.
@@ -65,7 +66,7 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 - Interface em HTML, CSS e JavaScript nativos, sem framework. O visual imita quadro-negro e giz: fundo verde-lousa, texto cor de giz e destaque em giz amarelo. A interface usa uma fonte grotesca, os títulos e a certidão usam serifa, e os números usam fonte mono. Os documentos para a VEP imprimem em papel branco A4, com cabeçalho, assinaturas e páginas numeradas.
 - As animações são CSS e JS próprios (`mapa.js` e `motion.js`) e param com `prefers-reduced-motion`. O QR Code SVG é gerado em PHP puro (`app/qr.php`), sem dependência externa. Os ícones são do Lucide (B8), e o símbolo da marca, um livro aberto sobre uma ponte, foi desenhado para o projeto.
 - O mapa vem da malha territorial pública do IBGE (B7), com as siglas dos estados. Clicar num estado dá zoom e mostra os números dele.
-- Segurança: login único por e-mail e senha (`password_hash`/`password_verify`) com papéis (`unidade`, `empresa`, `dev`) e trilha de auditoria imutável no banco. O extrato e o relatório mensal para a VEP levam código de integridade (`EXT-XXXXXXXX`, `REL-XXXXXXXX`).
+- Segurança: login único por e-mail e senha (`password_hash`/`password_verify`) com papéis (`unidade`, `escritorio`, `empresa`, `dev`) e trilha de auditoria imutável no banco. O extrato e o relatório mensal para a VEP levam código de integridade (`EXT-XXXXXXXX`, `REL-XXXXXXXX`).
 - Fiz o projeto com Claude Code e Gemini como assistentes de programação e revisão de design. As regras, as decisões e as aprovações foram minhas.
 
 **Dados.** Todas as pessoas, unidades, empresas, instituições, processos e números são **fictícios**, criados por um script determinístico (`app/seed.php`):
@@ -73,13 +74,13 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 - 4 unidades em RJ, MG, RN e BA;
 - 16 pessoas com nomes inventados (além da possibilidade de cadastrar novas pessoas pela interface da unidade);
 - 10 cursos em 3 modalidades (presencial, EAD e híbrido) e o projeto de remição pela leitura, oferecidos em cada unidade com agenda e vagas;
-- 7 obras lidas e validadas, uma pessoa egressa e 4 Escritórios Sociais fictícios;
+- 7 livros lidos e validados, duas pessoas egressas e 4 Escritórios Sociais fictícios com login próprio por UF;
 - 3 especializações (eletricista instalador, padeiro e confeiteiro, desenvolvimento web);
-- 3 empresas (2 com contrato federal), 1 contratação, 8 contas IAM de demonstração (4 unidades, 3 empresas e 1 dev) e lançamentos que respeitam o teto diário.
+- 3 empresas (2 com contrato federal), 1 contratação, 12 contas IAM de demonstração (4 unidades, 4 Escritórios Sociais, 3 empresas e 1 dev) e lançamentos que respeitam o teto diário.
 
 A interface marca tudo como "Dados fictícios". Os contatos usam o domínio reservado `exemplo.invalid`. Só a malha do mapa (IBGE) e as regras legais são reais.
 
-**O que funciona.** O percurso inteiro funciona, com 44 testes automatizados das regras (teto diário, 12h = 1 dia, leitura com teto de 12 obras, limite de 1/3, saída e Escritório Social, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
+**O que funciona.** O percurso inteiro funciona, com 45 testes automatizados das regras (teto diário, 12h = 1 dia, leitura com teto de 12 livros, limite de 1/3, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
 
 **Limitações.**
 
@@ -91,9 +92,9 @@ A interface marca tudo como "Dados fictícios". Os contatos usam o domínio rese
 
 **Resposta:**
 
-**O problema.** Um em cada três egressos volta ao sistema prisional em até cinco anos (B3). A lei já premia quem estuda na prisão com um dia a menos de pena a cada 12 horas (B1), mas na saída a habilidade aprendida não vale como prova, e o estigma fala mais alto: só 10,3% dos egressos acompanhados em Minas Gerais tinham carteira assinada (B6).
+**O problema.** Um em cada três egressos volta ao sistema prisional em até cinco anos (B3). A lei já premia quem estuda e quem lê na prisão: cada 12 horas de estudo valem um dia a menos de pena (B1) e cada livro validado por comissão desconta quatro dias, até 48 dias por ano (B2). Na saída, porém, o que a pessoa aprendeu não vale como prova, e o estigma fala mais alto: só 10,3% dos egressos acompanhados em Minas Gerais tinham carteira assinada (B6).
 
-**A solução.** O Doze Horas transforma cada hora de estudo em duas provas: uma para o juiz e outra para o empregador. A unidade lança as horas, o sistema calcula a remição dentro da lei e emite um certificado verificável. A empresa encontra um perfil anônimo pela habilidade e só conhece a pessoa se ela aceitar.
+**A solução.** O Doze Horas transforma o estudo e a leitura em duas provas: uma para o juiz e outra para o empregador. A unidade registra as horas de curso e os livros validados, o sistema calcula a remição dentro da lei e emite certificados verificáveis. A empresa encontra um perfil anônimo pela habilidade e só conhece a pessoa se ela aceitar. Depois da saída, o Escritório Social do estado continua o acompanhamento no próprio painel.
 
 ![Página inicial: os estados com unidade participante acendem no mapa, e os totais vêm do banco a cada visita](imagens/01-inicio-mapa.png)
 
@@ -101,7 +102,7 @@ O catálogo mostra o que se estuda em cada unidade: modalidade, dias, local, vag
 
 ![Catálogo público de cursos por unidade](imagens/07-cursos.png)
 
-A unidade lança as horas e vê, para cada pessoa, horas válidas, dias remidos e revogações. O sistema aplica o teto de 4 horas por dia e o limite de 1/3 da falta grave, e só aceita horas em cursos que a unidade oferece.
+A unidade lança as horas de estudo e os livros lidos e vê, para cada pessoa, horas válidas, livros, dias remidos e revogações. O sistema aplica o teto de 4 horas por dia, o limite de 12 livros em 12 meses e o teto de 1/3 da falta grave, e só aceita horas em cursos que a unidade oferece.
 
 ![Painel da unidade com as pessoas e seus saldos de remição](imagens/02-painel-unidade.png)
 
@@ -127,7 +128,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 
 ![Verificação pública de certificado](imagens/06-verificacao-certificado.png)
 
-**Para quem.** Para unidades prisionais que precisam comprovar a remição, para empresas que querem contratar sabendo o que a pessoa estudou e, antes de tudo, para quem estudou e merece ser visto pela habilidade antes da ficha. Um estado novo entra com o cadastro de uma unidade, e o mapa acende. *Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.*
+**Para quem.** Para unidades prisionais que precisam comprovar a remição pelo estudo e pela leitura, para Escritórios Sociais que acompanham egressos na volta ao trabalho, para empresas que querem contratar sabendo o que a pessoa estudou e, antes de tudo, para quem estudou e merece ser visto pela habilidade antes da ficha. Um estado novo entra com o cadastro de uma unidade, e o mapa acende. *Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.*
 
 ## Bibliografia
 
