@@ -35,7 +35,7 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
   <p class="extrato__timbre">Doze Horas <span>Registro de remição pelo estudo · LEP, arts. 126 a 129</span></p>
   <header class="extrato__cabeca">
     <div>
-      <p class="extrato__tipo">Relatório mensal de remição pelo estudo · LEP, art.&nbsp;126 e 129</p>
+      <p class="extrato__tipo">Relatório mensal de remição pelo estudo e pela leitura · LEP, art.&nbsp;126 e 129</p>
       <h1><?= e(ucfirst($nomeMes($mes))) ?></h1>
       <p class="fraco"><?= e($unidade['nome']) ?> · <?= e($unidade['cidade']) ?>,&nbsp;<?= e($unidade['uf']) ?> · para a Vara de Execuções Penais e a Defensoria Pública</p>
     </div>
@@ -53,18 +53,19 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
     <div><span class="numero"><?= numero($t['dias_saldo']) ?></span><span class="fraco">saldo acumulado a homologar</span></div>
   </section>
 
-  <p class="nota">O art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou e as horas. Aqui o relatório sai pronto no primeiro dia do mês seguinte, calculado a partir dos lançamentos diários, sem esperar o fechamento do semestre.</p>
+  <p class="nota">O art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou e as horas. Aqui o relatório sai pronto no primeiro dia do mês seguinte, calculado a partir dos lançamentos diários e das obras validadas, sem esperar o fechamento do semestre.</p>
 
   <section class="bloco" aria-labelledby="t-rel">
     <h2 id="t-rel">Relação nominal (<?= count($r['linhas']) ?> pessoas)</h2>
     <div class="rolagem">
       <table class="tabela">
-        <thead><tr><th>Pessoa</th><th class="num">Horas no mês</th><th class="num">Dias no mês</th><th class="num">Revogados</th><th class="num">Certificados</th><th class="num">Saldo</th></tr></thead>
+        <thead><tr><th>Pessoa</th><th class="num">Horas no mês</th><th class="num">Obras no mês</th><th class="num">Dias no mês</th><th class="num">Revogados</th><th class="num">Certificados</th><th class="num">Saldo</th></tr></thead>
         <tbody>
         <?php foreach ($r['linhas'] as $l): ?>
-          <tr<?= $l['horas_mes'] <= 0 ? ' class="fraco"' : '' ?>>
+          <tr<?= $l['horas_mes'] <= 0 && !$l['obras_mes'] ? ' class="fraco"' : '' ?>>
             <td><?= e($l['nome']) ?></td>
             <td class="num"><?= numero($l['horas_mes']) ?>h</td>
+            <td class="num"><?= $l['obras_mes'] ?></td>
             <td class="num"><?= $l['dias_mes'] ?></td>
             <td class="num"><?= $l['revogados_mes'] ? '&minus;' . $l['revogados_mes'] : '0' ?></td>
             <td class="num"><?= $l['certificados_mes'] ?></td>
@@ -72,7 +73,7 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
           </tr>
         <?php endforeach; ?>
         </tbody>
-        <tfoot><tr><td>Total</td><td class="num"><?= numero($t['horas_mes']) ?>h</td><td class="num"><?= $t['dias_mes'] ?></td><td class="num"><?= $t['revogados_mes'] ?></td><td></td><td class="num destaque"><?= $t['dias_saldo'] ?></td></tr></tfoot>
+        <tfoot><tr><td>Total</td><td class="num"><?= numero($t['horas_mes']) ?>h</td><td class="num"><?= $t['obras_mes'] ?></td><td class="num"><?= $t['dias_mes'] ?></td><td class="num"><?= $t['revogados_mes'] ?></td><td></td><td class="num destaque"><?= $t['dias_saldo'] ?></td></tr></tfoot>
       </table>
     </div>
   </section>

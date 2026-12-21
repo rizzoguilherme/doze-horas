@@ -16,12 +16,12 @@ function permissoes_iam(): array
         'unidade' => [
             'rotulo' => 'Unidade prisional',
             'escopo' => 'Apenas pessoas e interesses da própria unidade',
-            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'falta_grave.registrar', 'vitrine.opt_in', 'interesse.responder'],
+            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'leitura.registrar', 'falta_grave.registrar', 'saida.registrar', 'vitrine.opt_in', 'interesse.responder'],
         ],
         'empresa' => [
             'rotulo' => 'Empresa parceira',
             'escopo' => 'Perfis anônimos com opt-in e ≥1 certificado; identidade só após aceite',
-            'permissoes' => ['vitrine.consultar', 'interesse.manifestar'],
+            'permissoes' => ['vitrine.consultar', 'interesse.manifestar', 'contratacao.registrar'],
         ],
         'dev' => [
             'rotulo' => 'Desenvolvedor / Admin IAM',
@@ -136,6 +136,11 @@ function app_db(): PDO
         $pdo->query('SELECT 1 FROM auditoria LIMIT 1');
         $pdo->query('SELECT 1 FROM ofertas LIMIT 1');
         $pdo->query('SELECT 1 FROM especializacao_trilhas LIMIT 1');
+        $pdo->query('SELECT tipo FROM trilhas LIMIT 1');
+        $pdo->query('SELECT saida FROM presos LIMIT 1');
+        $pdo->query('SELECT contrato_federal FROM empresas LIMIT 1');
+        $pdo->query('SELECT contratado_em FROM interesses LIMIT 1');
+        $pdo->query('SELECT 1 FROM leituras, escritorios_sociais LIMIT 1');
     } catch (PDOException) {
         restaurar_demo($pdo);
     }

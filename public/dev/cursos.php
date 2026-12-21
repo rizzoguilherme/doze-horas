@@ -46,7 +46,7 @@ layout_inicio('Cadastro de cursos', 'dev/cursos.php');
           <?php foreach ($unidades as $u): ?><option value="<?= $u['id'] ?>"><?= e($u['nome']) ?> (<?= e($u['uf']) ?>)</option><?php endforeach; ?>
         </select></label>
         <label class="campo"><span>Curso</span><select name="trilha_id" required>
-          <?php foreach ($trilhas as $t): ?><option value="<?= $t['id'] ?>"><?= e($t['nome']) ?> · <?= (int) $t['carga_horaria'] ?>h</option><?php endforeach; ?>
+          <?php foreach ($trilhas as $t): ?><option value="<?= $t['id'] ?>"><?= e($t['nome']) ?> · <?= $t['carga_horaria'] ? (int) $t['carga_horaria'] . 'h' : 'por obra' ?></option><?php endforeach; ?>
         </select></label>
         <label class="campo"><span>Modalidade</span><select name="modalidade">
           <?php foreach (MODALIDADES as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach; ?>
@@ -96,7 +96,7 @@ layout_inicio('Cadastro de cursos', 'dev/cursos.php');
       <?php for ($n = 1; $n <= 4; $n++): ?>
       <label class="campo"><span><?= $n ?>º curso<?= $n > 2 ? ' (opcional)' : '' ?></span><select name="trilhas[]"<?= $n <= 2 ? ' required' : '' ?>>
         <option value="">—</option>
-        <?php foreach ($trilhas as $t): ?><option value="<?= $t['id'] ?>"><?= e($t['nome']) ?> · <?= (int) $t['carga_horaria'] ?>h</option><?php endforeach; ?>
+        <?php foreach ($trilhas as $t): ?><option value="<?= $t['id'] ?>"><?= e($t['nome']) ?> · <?= $t['carga_horaria'] ? (int) $t['carga_horaria'] . 'h' : 'por obra' ?></option><?php endforeach; ?>
       </select></label>
       <?php endfor; ?>
     </div>

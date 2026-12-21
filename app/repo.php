@@ -32,7 +32,8 @@ function resumo_preso(PDO $pdo, array $preso): array
 {
     $lancs = lancamentos_do_preso($pdo, (int) $preso['id']);
     $horas = horas_validas_total($lancs);
-    $remidos = dias_remidos($horas);
+    $obras = count(datas_de_leitura($pdo, (int) $preso['id']));
+    $remidos = dias_remidos($horas) + dias_por_leitura($obras);
     $revogados = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS s FROM revogacoes WHERE preso_id = ?', [$preso['id']])['s'];
     $certs = (int) linha($pdo, 'SELECT COUNT(*) AS n FROM certificados WHERE preso_id = ?', [$preso['id']])['n'];
     return [
@@ -41,11 +42,33 @@ function resumo_preso(PDO $pdo, array $preso): array
         'codigo_perfil' => $preso['codigo_perfil'],
         'opt_in_vitrine' => (bool) $preso['opt_in_vitrine'],
         'horas_validas' => $horas,
+        'obras_lidas' => $obras,
+        'dias_leitura' => dias_por_leitura($obras),
         'dias_remidos' => $remidos,
         'dias_revogados' => $revogados,
         'dias_liquidos' => $remidos - $revogados,
         'certificados' => $certs,
+        'saida' => $preso['saida'] ?? null,
     ];
+}
+
+/** Datas das obras lidas e validadas, opcionalmente até uma data. */
+function datas_de_leitura(PDO $pdo, int $presoId, ?string $ateData = null): array
+{
+    return array_column(linhas($pdo, 'SELECT data FROM leituras WHERE preso_id = ? AND (? IS NULL OR data <= ?) ORDER BY data',
+        [$presoId, $ateData, $ateData]), 'data');
+}
+
+/** Dias remidos até a data: estudo (12h = 1 dia) mais leitura (4 dias por obra). */
+function remidos_ate(PDO $pdo, int $presoId, string $data): int
+{
+    return dias_remidos(horas_validas_total(lancamentos_do_preso($pdo, $presoId), $data))
+        + dias_por_leitura(count(datas_de_leitura($pdo, $presoId, $data)));
+}
+
+function exigir_presa(array $preso): void
+{
+    if ($preso['saida']) throw new DomainException('Pessoa egressa desde ' . data_br($preso['saida']) . ': a unidade não registra mais estudo.');
 }
 
 function presos_da_unidade(PDO $pdo, int $unidadeId): array
@@ -68,9 +91,10 @@ function exigir_preso(PDO $pdo, int $unidadeId, int $presoId): array
 
 function lancar_horas(PDO $pdo, int $unidadeId, int $presoId, int $trilhaId, string $data, float $horas, string $hoje): void
 {
-    exigir_preso($pdo, $unidadeId, $presoId);
-    if (!linha($pdo, 'SELECT id FROM trilhas WHERE id = ?', [$trilhaId])) {
-        throw new DomainException('Trilha inexistente.');
+    exigir_presa(exigir_preso($pdo, $unidadeId, $presoId));
+    $trilha = linha($pdo, 'SELECT tipo FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Trilha inexistente.');
+    if ($trilha['tipo'] === 'leitura') {
+        throw new DomainException('A leitura remite por obra validada, não por horas. Registre a obra em "Remição pela leitura".');
     }
     if (!linha($pdo, 'SELECT id FROM ofertas WHERE unidade_id = ? AND trilha_id = ?', [$unidadeId, $trilhaId])) {
         throw new DomainException('Este curso não é oferecido nesta unidade.');
@@ -88,7 +112,7 @@ function progresso_trilhas(PDO $pdo, int $presoId): array
 {
     $porTrilha = horas_validas_por_trilha(lancamentos_do_preso($pdo, $presoId));
     $out = [];
-    foreach (linhas($pdo, 'SELECT t.*, i.nome AS instituicao_nome FROM trilhas t JOIN instituicoes i ON i.id = t.instituicao_id ORDER BY t.id') as $t) {
+    foreach (linhas($pdo, 'SELECT t.*, i.nome AS instituicao_nome FROM trilhas t JOIN instituicoes i ON i.id = t.instituicao_id WHERE t.tipo = \'curso\' ORDER BY t.id') as $t) {
         $h = $porTrilha[$t['id']] ?? 0.0;
         $out[] = [
             'trilha' => $t,
@@ -123,7 +147,7 @@ function registrar_revogacao(PDO $pdo, int $unidadeId, int $presoId, string $pro
     exigir_preso($pdo, $unidadeId, $presoId);
     if ($dias < 1) throw new DomainException('Informe ao menos 1 dia revogado.');
     if (trim($processo) === '') throw new DomainException('Informe o número do processo (fictício).');
-    $remidosAteData = dias_remidos(horas_validas_total(lancamentos_do_preso($pdo, $presoId), $data));
+    $remidosAteData = remidos_ate($pdo, $presoId, $data);
     $ja = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS s FROM revogacoes WHERE preso_id = ?', [$presoId])['s'];
     $max = max_revogavel($remidosAteData, $ja);
     if ($dias > $max) {
@@ -257,8 +281,9 @@ function extrato_vep(PDO $pdo, int $unidadeId, int $presoId): ?array
     $trilhas = progresso_trilhas($pdo, $presoId);
     $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data, id', [$presoId]);
     $lancamentos = linhas($pdo, 'SELECT l.data, l.horas, t.nome AS trilha_nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data, l.id', [$presoId]);
+    $leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? ORDER BY data, id', [$presoId]);
     $residuoHoras = round(fmod((float) $preso['horas_validas'], 12.0), 1);
-    $payload = json_encode([$preso['id'], $preso['horas_validas'], $preso['dias_liquidos'], $lancamentos, $revogacoes]);
+    $payload = json_encode([$preso['id'], $preso['horas_validas'], $preso['dias_liquidos'], $lancamentos, $revogacoes, $leituras]);
     $hash = 'EXT-' . strtoupper(substr(hash('sha256', (string) $payload), 0, 8));
     return [
         'preso' => $preso,
@@ -266,6 +291,7 @@ function extrato_vep(PDO $pdo, int $unidadeId, int $presoId): ?array
         'trilhas' => $trilhas,
         'revogacoes' => $revogacoes,
         'lancamentos' => $lancamentos,
+        'leituras' => $leituras,
         'residuo_horas' => $residuoHoras,
         'faltam_proximo_dia' => round(12.0 - $residuoHoras, 1),
         'codigo_extrato' => $hash,
@@ -275,7 +301,7 @@ function extrato_vep(PDO $pdo, int $unidadeId, int $presoId): ?array
 /** Presos com opt-in e ≥1 certificado. Nunca expõe nome nem revogações. */
 function vitrine(PDO $pdo, ?string $habilidade = null, ?string $uf = null): array
 {
-    $presos = linhas($pdo, 'SELECT p.id, p.codigo_perfil, u.nome AS unidade_nome, u.uf
+    $presos = linhas($pdo, 'SELECT p.id, p.codigo_perfil, p.saida, u.nome AS unidade_nome, u.uf
         FROM presos p JOIN unidades u ON u.id = p.unidade_id
         WHERE p.opt_in_vitrine = 1 AND EXISTS (SELECT 1 FROM certificados c WHERE c.preso_id = p.id)
           AND (:uf IS NULL OR u.uf = :uf)
@@ -291,6 +317,7 @@ function vitrine(PDO $pdo, ?string $habilidade = null, ?string $uf = null): arra
             'codigo_perfil' => $p['codigo_perfil'],
             'unidade_nome' => $p['unidade_nome'],
             'uf' => $p['uf'],
+            'egressa' => $p['saida'] !== null,
             'habilidades' => array_column($certs, 'nome'),
             'horas_certificadas' => array_sum(array_map('intval', array_column($certs, 'horas'))),
             'em_formacao' => array_column(em_formacao($pdo, (int) $p['id']), 'trilha_nome'),
@@ -315,7 +342,8 @@ function perfil_para_empresa(PDO $pdo, int $empresaId, string $codigoPerfil): ?a
 {
     $perfil = current(array_filter(vitrine($pdo), fn($v) => $v['codigo_perfil'] === $codigoPerfil));
     if (!$perfil) return null;
-    $preso = linha($pdo, 'SELECT p.id, p.nome_ficticio, u.contato FROM presos p JOIN unidades u ON u.id = p.unidade_id WHERE p.codigo_perfil = ?', [$codigoPerfil]);
+    $preso = linha($pdo, 'SELECT p.id, p.nome_ficticio, p.saida, u.nome AS unidade_nome, u.contato, es.nome AS escritorio_nome, es.contato AS escritorio_contato
+        FROM presos p JOIN unidades u ON u.id = p.unidade_id LEFT JOIN escritorios_sociais es ON es.uf = u.uf WHERE p.codigo_perfil = ?', [$codigoPerfil]);
     $int = linha($pdo, 'SELECT status FROM interesses WHERE empresa_id = ? AND preso_id = ?', [$empresaId, $preso['id']]);
     $status = $int['status'] ?? null;
     $perfil['certificados'] = linhas($pdo, 'SELECT t.nome AS trilha_nome, t.habilidade, c.horas, c.emitido_em, i.nome AS instituicao_nome
@@ -324,8 +352,14 @@ function perfil_para_empresa(PDO $pdo, int $empresaId, string $codigoPerfil): ?a
     $perfil['em_formacao'] = em_formacao($pdo, (int) $preso['id']);
     $perfil['especializacoes'] = especializacoes_do_preso($pdo, (int) $preso['id']);
     $perfil['interesse_status'] = $status;
-    $perfil['identidade'] = $status === 'aceito'
-        ? ['nome' => $preso['nome_ficticio'], 'unidade_contato' => $preso['contato']]
+    // Depois da saída, quem acompanha a pessoa é o Escritório Social do estado, não mais a unidade.
+    $egressa = $preso['saida'] !== null && $preso['escritorio_nome'] !== null;
+    $perfil['identidade'] = in_array($status, ['aceito', 'contratado'], true)
+        ? [
+            'nome' => $preso['nome_ficticio'],
+            'canal' => $egressa ? $preso['escritorio_nome'] : $preso['unidade_nome'],
+            'contato' => $egressa ? $preso['escritorio_contato'] : $preso['contato'],
+        ]
         : null;
     return $perfil;
 }
@@ -343,8 +377,9 @@ function manifestar_interesse(PDO $pdo, int $empresaId, string $codigoPerfil, st
 
 function interesses_pendentes(PDO $pdo, int $unidadeId): array
 {
-    return linhas($pdo, "SELECT i.id, i.criado_em, e.nome AS empresa_nome, e.setor, p.nome_ficticio, p.codigo_perfil
+    return linhas($pdo, "SELECT i.id, i.criado_em, e.nome AS empresa_nome, e.setor, p.nome_ficticio, p.codigo_perfil, p.saida, es.nome AS escritorio_nome
         FROM interesses i JOIN empresas e ON e.id = i.empresa_id JOIN presos p ON p.id = i.preso_id
+        JOIN unidades u ON u.id = p.unidade_id LEFT JOIN escritorios_sociais es ON es.uf = u.uf
         WHERE p.unidade_id = ? AND i.status = 'pendente' ORDER BY i.id", [$unidadeId]);
 }
 
@@ -382,7 +417,8 @@ function totais_impacto(PDO $pdo): array
             $estados[$u['uf']]['certificados'] += $r['certificados'];
         }
     }
-    $int = linha($pdo, "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = 'aceito' THEN 1 ELSE 0 END), 0) AS a FROM interesses");
+    $int = linha($pdo, "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status IN ('aceito', 'contratado') THEN 1 ELSE 0 END), 0) AS a,
+        COALESCE(SUM(CASE WHEN status = 'contratado' THEN 1 ELSE 0 END), 0) AS c FROM interesses");
     return [
         'estados' => $estados,
         'total' => [
@@ -392,6 +428,7 @@ function totais_impacto(PDO $pdo): array
             'certificados' => array_sum(array_column($estados, 'certificados')),
             'interesses' => (int) $int['n'],
             'aceitos' => (int) $int['a'],
+            'contratados' => (int) $int['c'],
         ],
     ];
 }
@@ -404,20 +441,25 @@ function relatorio_mensal(PDO $pdo, int $unidadeId, string $mes): array
     $fim = date('Y-m-t', strtotime($inicio));
     $antes = date('Y-m-d', strtotime($inicio . ' -1 day'));
     $linhas = [];
-    $totais = ['horas_mes' => 0.0, 'dias_mes' => 0, 'revogados_mes' => 0, 'dias_saldo' => 0];
+    $totais = ['horas_mes' => 0.0, 'obras_mes' => 0, 'dias_mes' => 0, 'revogados_mes' => 0, 'dias_saldo' => 0];
     foreach (presos_da_unidade($pdo, $unidadeId) as $p) {
         $lancs = lancamentos_do_preso($pdo, (int) $p['id']);
         $hFim = horas_validas_total($lancs, $fim);
         $hAntes = horas_validas_total($lancs, $antes);
+        $obrasFim = count(datas_de_leitura($pdo, (int) $p['id'], $fim));
+        $obrasAntes = count(datas_de_leitura($pdo, (int) $p['id'], $antes));
+        $remFim = dias_remidos($hFim) + dias_por_leitura($obrasFim);
+        $remAntes = dias_remidos($hAntes) + dias_por_leitura($obrasAntes);
         $revMes = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS d FROM revogacoes WHERE preso_id = ? AND data BETWEEN ? AND ?', [$p['id'], $inicio, $fim])['d'];
         $revAte = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS d FROM revogacoes WHERE preso_id = ? AND data <= ?', [$p['id'], $fim])['d'];
         $l = [
             'nome' => $p['nome_ficticio'],
             'codigo_perfil' => $p['codigo_perfil'],
             'horas_mes' => round($hFim - $hAntes, 1),
-            'dias_mes' => dias_remidos($hFim) - dias_remidos($hAntes),
+            'obras_mes' => $obrasFim - $obrasAntes,
+            'dias_mes' => $remFim - $remAntes,
             'revogados_mes' => $revMes,
-            'dias_saldo' => dias_remidos($hFim) - $revAte,
+            'dias_saldo' => $remFim - $revAte,
             'certificados_mes' => (int) linha($pdo, 'SELECT COUNT(*) AS n FROM certificados WHERE preso_id = ? AND emitido_em BETWEEN ? AND ?', [$p['id'], $inicio, $fim])['n'],
         ];
         foreach ($totais as $k => $_) $totais[$k] += $l[$k];
@@ -465,6 +507,10 @@ function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidad
 {
     if (!isset(MODALIDADES[$modalidade])) throw new DomainException('Modalidade inválida.');
     if ($vagas < 1 || trim($dias) === '' || trim($horario) === '') throw new DomainException('Informe dias, horário e vagas.');
+    $tipo = linha($pdo, 'SELECT tipo FROM trilhas WHERE id = ?', [$trilhaId])['tipo'] ?? throw new DomainException('Curso inválido.');
+    if (($tipo === 'leitura') !== ($modalidade === 'leitura')) {
+        throw new DomainException('A modalidade "leitura" é só para o projeto de remição pela leitura.');
+    }
     if (linha($pdo, 'SELECT id FROM ofertas WHERE unidade_id = ? AND trilha_id = ?', [$unidadeId, $trilhaId])) {
         throw new DomainException('Este curso já é oferecido nesta unidade.');
     }
@@ -476,7 +522,7 @@ function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidad
 /** Catálogo público de cursos por unidade; conta só quem já tem horas na trilha, sem identificar ninguém. */
 function cursos_oferecidos(PDO $pdo, ?string $uf = null): array
 {
-    $sql = 'SELECT o.*, t.nome AS trilha_nome, t.habilidade, t.carga_horaria, t.conteudo, t.responsavel, i.nome AS instituicao_nome,
+    $sql = 'SELECT o.*, t.nome AS trilha_nome, t.habilidade, t.carga_horaria, t.tipo, t.conteudo, t.responsavel, i.nome AS instituicao_nome,
             u.nome AS unidade_nome, u.uf, u.cidade,
             (SELECT COUNT(DISTINCT l.preso_id) FROM lancamentos l JOIN presos p ON p.id = l.preso_id
               WHERE l.trilha_id = o.trilha_id AND p.unidade_id = o.unidade_id) AS estudantes
@@ -535,4 +581,52 @@ function especializacoes_do_preso(PDO $pdo, int $presoId): array
         $saida[] = $e;
     }
     return $saida;
+}
+
+/** Res. CNJ 391/2021, art. 5º: a comissão validou o relatório de leitura; cada obra remite 4 dias. */
+function registrar_leitura(PDO $pdo, int $unidadeId, int $presoId, string $obra, string $data, string $hoje): void
+{
+    exigir_presa(exigir_preso($pdo, $unidadeId, $presoId));
+    if (!linha($pdo, "SELECT o.id FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.unidade_id = ? AND t.tipo = 'leitura'", [$unidadeId])) {
+        throw new DomainException('Esta unidade não oferece remição pela leitura.');
+    }
+    if ($erro = validar_leitura($obra, $data, datas_de_leitura($pdo, $presoId), $hoje)) {
+        throw new DomainException($erro);
+    }
+    executar($pdo, 'INSERT INTO leituras (preso_id, obra, data, criado_em) VALUES (?, ?, ?, ?)', [$presoId, trim($obra), $data, $hoje]);
+    registrar_auditoria($pdo, 'leitura.registrar', "preso#$presoId", trim($obra) . " · validada em $data");
+}
+
+/** A pessoa saiu: deixa de estudar na unidade e o contato com empresas passa ao Escritório Social do estado. */
+function registrar_saida(PDO $pdo, int $unidadeId, int $presoId, string $data, string $hoje): void
+{
+    exigir_presa(exigir_preso($pdo, $unidadeId, $presoId));
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+    if (!$d || $d->format('Y-m-d') !== $data || $data > $hoje) throw new DomainException('Data de saída inválida.');
+    executar($pdo, 'UPDATE presos SET saida = ? WHERE id = ?', [$data, $presoId]);
+    registrar_auditoria($pdo, 'preso.saida', "preso#$presoId", "Saída em $data");
+}
+
+/** Só depois do aceite. Alimenta o indicador de impacto (interesse que virou emprego). */
+function registrar_contratacao(PDO $pdo, int $empresaId, string $codigoPerfil, string $hoje): void
+{
+    $int = linha($pdo, "SELECT i.id FROM interesses i JOIN presos p ON p.id = i.preso_id
+        WHERE i.empresa_id = ? AND p.codigo_perfil = ? AND i.status = 'aceito'", [$empresaId, $codigoPerfil])
+        ?? throw new DomainException('Só é possível registrar contratação depois que a pessoa aceita o contato.');
+    executar($pdo, "UPDATE interesses SET status = 'contratado', contratado_em = ? WHERE id = ?", [$hoje, $int['id']]);
+    registrar_auditoria($pdo, 'interesse.contratar', $codigoPerfil, "Empresa #$empresaId registrou a contratação");
+}
+
+/** Cota do Decreto 9.450/2018 para a empresa e quantas pessoas ela já contratou pelo Doze Horas. */
+function painel_pnat(PDO $pdo, int $empresaId): array
+{
+    $e = linha($pdo, 'SELECT contrato_federal, postos_contrato FROM empresas WHERE id = ?', [$empresaId]);
+    $postos = $e && $e['contrato_federal'] ? (int) $e['postos_contrato'] : 0;
+    return [
+        'contrato_federal' => $postos > 0,
+        'postos' => $postos,
+        'percentual' => percentual_pnat($postos),
+        'cota' => cota_pnat($postos),
+        'contratados' => (int) linha($pdo, "SELECT COUNT(*) AS n FROM interesses WHERE empresa_id = ? AND status = 'contratado'", [$empresaId])['n'],
+    ];
 }

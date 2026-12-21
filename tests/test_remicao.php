@@ -59,3 +59,22 @@ function test_formato_codigo(): void
     eq(1, preg_match('/^DH-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/', gerar_codigo('DH', 2)));
     eq(1, preg_match('/^P-[A-HJ-NP-Z2-9]{4}$/', gerar_codigo('P', 1)));
 }
+
+function test_leitura_quatro_dias_por_obra_e_doze_por_ano(): void
+{
+    eq(8, dias_por_leitura(2));
+    $doze = array_map(fn($m) => sprintf('2026-%02d-05', $m), range(1, 12));
+    eq(null, validar_leitura('Dom Casmurro', '2026-12-10', array_slice($doze, 0, 11), '2026-12-20'));
+    eq(true, validar_leitura('Dom Casmurro', '2026-12-10', $doze, '2026-12-20') !== null, '13ª obra em 12 meses');
+    eq(null, validar_leitura('Dom Casmurro', '2027-01-06', $doze, '2027-02-01'), 'a obra de jan/2026 saiu da janela');
+    eq(true, validar_leitura('', '2026-12-10', [], '2026-12-20') !== null, 'sem título');
+    eq(true, validar_leitura('Vidas secas', '2026-12-21', [], '2026-12-20') !== null, 'data futura');
+}
+
+function test_cota_pnat_por_faixa_de_postos(): void
+{
+    eq([0, 3, 3, 4, 5, 6], array_map('percentual_pnat', [0, 1, 200, 201, 1000, 1001]));
+    eq(6, cota_pnat(180), '3% de 180 = 5,4, arredonda para cima');
+    eq(13, cota_pnat(320), '4% de 320 = 12,8');
+    eq(0, cota_pnat(0));
+}

@@ -22,6 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 registrar_revogacao($pdo, unidade_id(), $id, (string) $_POST['processo'], (string) $_POST['data'], (int) $_POST['dias']);
                 flash('Revogação registrada.');
                 break;
+            case 'leitura':
+                registrar_leitura($pdo, unidade_id(), $id, (string) $_POST['obra'], (string) $_POST['data'], hoje());
+                flash('Obra registrada: +4 dias remidos.');
+                break;
+            case 'saida':
+                registrar_saida($pdo, unidade_id(), $id, (string) $_POST['data'], hoje());
+                flash('Saída registrada. Daqui em diante, o contato com empresas passa pelo Escritório Social do estado.');
+                break;
             case 'vitrine':
                 $sim = ($_POST['sim'] ?? '') === '1';
                 definir_opt_in($pdo, unidade_id(), $id, $sim);
@@ -41,6 +49,10 @@ $trilhas = array_values(array_filter(progresso_trilhas($pdo, $id),
 $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data', [$id]);
 $maxAgora = max_revogavel($preso['dias_remidos'], $preso['dias_revogados']);
 $ultimos = linhas($pdo, 'SELECT l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
+$leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? ORDER BY data DESC, id DESC', [$id]);
+$ofereceLeitura = (bool) linha($pdo, "SELECT o.id FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.unidade_id = ? AND t.tipo = 'leitura'", [unidade_id()]);
+$escritorio = linha($pdo, 'SELECT es.nome, es.contato FROM escritorios_sociais es JOIN unidades u ON u.uf = es.uf WHERE u.id = ?', [unidade_id()]);
+$egressa = $preso['saida'] !== null;
 $residuoHoras = round(fmod((float) $preso['horas_validas'], 12.0), 1);
 $faltamProximoDia = round(12.0 - $residuoHoras, 1);
 
@@ -55,8 +67,13 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
   <a class="btn" href="<?= url('unidade/extrato.php?id=' . $id) ?>"><?= icone('scroll-text') ?>Emitir extrato para VEP</a>
 </div>
 
+<?php if ($egressa): ?>
+<p class="aviso"><?= icone('log-out') ?><span>Egressa desde <strong class="num"><?= data_br($preso['saida']) ?></strong>. O histórico fica guardado e os certificados continuam válidos.<?= $escritorio ? ' Empresas interessadas agora falam com o ' . e($escritorio['nome']) . '.' : '' ?></span></p>
+<?php endif; ?>
+
 <div class="resumo">
   <div><span class="numero"><?= numero($preso['horas_validas']) ?></span><span class="fraco">horas válidas</span></div>
+  <div><span class="numero"><?= $preso['obras_lidas'] ?></span><span class="fraco">obras lidas (+<?= $preso['dias_leitura'] ?> dias)</span></div>
   <div><span class="numero"><?= $preso['dias_remidos'] ?></span><span class="fraco">dias remidos</span></div>
   <div><span class="numero"><?= $preso['dias_revogados'] ?></span><span class="fraco">revogados por falta grave</span></div>
   <div><span class="numero numero--acento"><?= $preso['dias_liquidos'] ?></span><span class="fraco">dias de pena remidos no saldo</span></div>
@@ -116,6 +133,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
   </div>
 
   <div class="prontuario__lateral">
+    <?php if (!$egressa): ?>
     <section class="painel" aria-labelledby="t-lancar">
       <h2 id="t-lancar">Lançar horas de estudo</h2>
       <form class="form" method="post">
@@ -133,6 +151,29 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
         <div><button class="btn btn--acento" type="submit">Lançar horas</button></div>
       </form>
     </section>
+    <?php endif; ?>
+
+    <?php if ($ofereceLeitura || $leituras): ?>
+    <section class="bloco" aria-labelledby="t-leitura">
+      <h2 id="t-leitura">Remição pela leitura</h2>
+      <p class="fraco">Cada obra lida, com relatório validado pela comissão, remite 4 dias. O limite é de 12 obras em 12 meses (Res. CNJ 391/2021, art.&nbsp;5º).</p>
+      <?php if ($leituras): ?>
+        <ul class="lista-limpa trilhas">
+        <?php foreach ($leituras as $l): ?>
+          <li><div class="trilhas__topo"><span><?= e($l['obra']) ?></span><span class="num fraco"><?= data_br($l['data']) ?> · +4 dias</span></div></li>
+        <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+      <?php if ($ofereceLeitura && !$egressa): ?>
+        <form class="form" method="post">
+          <?= csrf_campo() ?><input type="hidden" name="acao" value="leitura">
+          <label class="campo"><span>Obra lida</span><input name="obra" required maxlength="120" placeholder="Vidas secas"></label>
+          <label class="campo"><span>Data da validação</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
+          <div><button class="btn" type="submit">Registrar obra validada</button></div>
+        </form>
+      <?php endif; ?>
+    </section>
+    <?php endif; ?>
 
     <section class="bloco" aria-labelledby="t-vitrine">
       <h2 id="t-vitrine">Vitrine anônima</h2>
@@ -177,6 +218,20 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
         <?php endif; ?>
       </div>
     </details>
+
+    <?php if (!$egressa): ?>
+    <details class="excecao">
+      <summary>Registrar saída</summary>
+      <div class="excecao__corpo">
+        <p class="fraco">Quando a pessoa sai da unidade, o estudo para de ser lançado aqui e o contato com empresas passa ao <?= $escritorio ? e($escritorio['nome']) : 'Escritório Social do estado' ?>, que acompanha egressos. Certificados e perfil anônimo continuam valendo.</p>
+        <form class="form" method="post" onsubmit="return confirm('Registrar a saída desta pessoa? Depois disso a unidade não lança mais estudo para ela.');">
+          <?= csrf_campo() ?><input type="hidden" name="acao" value="saida">
+          <label class="campo"><span>Data da saída</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
+          <div><button class="btn" type="submit">Registrar saída</button></div>
+        </form>
+      </div>
+    </details>
+    <?php endif; ?>
   </div>
 </div>
 <?php layout_fim();

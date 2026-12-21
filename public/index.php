@@ -30,7 +30,7 @@ $unidadesPorUf = [];
 foreach (linhas(app_db(), 'SELECT uf, nome FROM unidades ORDER BY nome') as $u) $unidadesPorUf[$u['uf']][] = $u['nome'];
 usort($ufs, fn($a, $b) => strcmp($nomes[$a], $nomes[$b]));
 
-$trilhasHome = linhas(app_db(), 'SELECT t.nome, t.carga_horaria, COUNT(o.id) AS unidades FROM trilhas t JOIN ofertas o ON o.trilha_id = t.id GROUP BY t.id ORDER BY unidades DESC, t.nome LIMIT 4');
+$trilhasHome = linhas(app_db(), 'SELECT t.nome, t.carga_horaria, COUNT(o.id) AS unidades FROM trilhas t JOIN ofertas o ON o.trilha_id = t.id WHERE t.tipo = \'curso\' GROUP BY t.id ORDER BY unidades DESC, t.nome LIMIT 4');
 
 $ctaHref = destino_inicial($papel);
 $ctaTexto = match ($papel) {
@@ -53,6 +53,7 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
     <div><dt>horas válidas</dt><dd data-contar="<?= (int) round($t['horas']) ?>"><?= numero($t['horas']) ?></dd></div>
     <div><dt>dias remidos (saldo)</dt><dd class="destaque" data-contar="<?= (int) $t['dias_remidos'] ?>"><?= numero($t['dias_remidos']) ?></dd></div>
     <div><dt>certificados</dt><dd data-contar="<?= (int) $t['certificados'] ?>"><?= numero($t['certificados']) ?></dd></div>
+    <div><dt>contratações pela vitrine</dt><dd data-contar="<?= (int) $t['contratados'] ?>"><?= numero($t['contratados']) ?></dd></div>
   </dl>
 </div>
 

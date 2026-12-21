@@ -1,4 +1,4 @@
-# Entendimento do projeto: Doze Horas
+# Entendimento do projeto — Doze Horas
 
 [← Apresentação do projeto](../README.md)
 
@@ -27,13 +27,15 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 **O que muda.**
 
-1. Na pena. As horas saem das listas soltas. O sistema aplica a regra da lei e mostra quantos dias foram remidos e quantos foram revogados por falta grave (B1, art. 127), e a unidade leva ao juízo um relatório pronto.
+1. Na pena. As horas saem das listas soltas. O sistema aplica a regra da lei, inclusive a da leitura (4 dias por obra validada, B2, art. 5º), mostra quantos dias foram remidos e quantos foram revogados por falta grave (B1, art. 127), e a unidade leva ao juízo um relatório pronto.
 2. Na prova. O certificado tem um código público, e quem recebe o documento confere a trilha, as horas e a unidade na internet, sem depender do papel.
 3. No estigma. A empresa avalia primeiro a habilidade e as horas certificadas e só depois, se a pessoa aceitar, descobre quem ela é. A falta grave e a pena nunca aparecem para a empresa.
+4. Na saída. Quando a pessoa deixa a unidade, o contato com a empresa passa ao Escritório Social do estado, que acompanha egressos (B10). O certificado e o perfil continuam valendo.
+5. No interesse da empresa. Quem tem contrato de serviços com a União acima de R$ 330 mil por ano precisa reservar de 3% a 6% das vagas para presos e egressos (B9, arts. 5º e 6º). A vitrine mostra quantas vagas faltam, e quem contrata também pode buscar o Selo Resgata (B11).
 
 **Como cresce.** Para incluir uma unidade de outro estado basta cadastrá-la, e o estado acende no mapa da página inicial sem mudança no código. Os cursos também são cadastro (nome, habilidade, carga horária, instituição certificadora), como pede o art. 4º da Resolução CNJ 391 (B2). O código é aberto, roda em hospedagem compartilhada barata e passa de SQLite para MySQL só pela configuração, então uma secretaria estadual ou uma ONG de educação prisional pode subir uma cópia.
 
-**Como verificar o impacto.** A própria página inicial mostra os indicadores, calculados a partir dos lançamentos: estados e unidades participantes, horas válidas, dias remidos, certificados emitidos, interesses de empresas e contatos aceitos. Num piloto real, o indicador que importa seria cruzar esses dados com a empregabilidade e a reincidência dos egressos que passaram pelo sistema, nos mesmos termos dos estudos B3 e B6. Os números desta entrega são **fictícios** e servem só para demonstrar o funcionamento.
+**Como verificar o impacto.** A própria página inicial mostra os indicadores, calculados a partir dos lançamentos: estados e unidades participantes, horas válidas, dias remidos, certificados emitidos, interesses de empresas, contatos aceitos e contratações registradas pela empresa depois do aceite. Num piloto real, o indicador que importa seria cruzar esses dados com a empregabilidade e a reincidência dos egressos que passaram pelo sistema, nos mesmos termos dos estudos B3 e B6. Os números desta entrega são **fictícios** e servem só para demonstrar o funcionamento.
 
 ## 3. Como o seu projeto funciona?
 
@@ -44,15 +46,17 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 1. A unidade lança as horas de estudo de uma pessoa numa trilha (data e horas). Só aparecem os cursos oferecidos naquela unidade, que o catálogo público descreve: modalidade, dias, local, vagas e como a aula acontece.
 2. O sistema valida e calcula:
    - no máximo 4 horas válidas por dia, somando todas as trilhas, para que 12 horas se distribuam em pelo menos 3 dias, como exige a lei (B1, art. 126, §1º, I);
-   - 12 horas válidas = 1 dia remido.
+   - 12 horas válidas = 1 dia remido;
+   - na leitura, 4 dias por obra validada, até 12 obras em 12 meses (B2, art. 5º).
    - A remição é recalculada a cada consulta a partir dos lançamentos; nada fica guardado que possa divergir.
 3. Ao completar a carga horária, a unidade emite um certificado com código público `DH-XXXX-XXXX`, em nome da instituição certificadora da trilha (fictícia nesta entrega, porque pela lei quem certifica é a autoridade educacional, B1, art. 126, §2º).
 4. Cursos da mesma área formam uma **especialização** (por exemplo, *Eletricista instalador*: NR-10, elétrica predial e energia solar). Com o certificado de todos os cursos, a especialização aparece concluída na ficha e no perfil para empresas.
 5. Todo mês a unidade imprime o **relatório para a VEP** com horas, dias remidos, revogações e saldo de cada pessoa, como pede o art. 129 da LEP (B1).
 6. Se houver falta grave, a unidade registra a decisão judicial e os dias revogados. O sistema recusa revogar mais de 1/3 do tempo remido até a data da decisão (B1, art. 127).
 7. Com a autorização da pessoa, o perfil anônimo `P-XXXX` entra na vitrine. A empresa filtra por habilidade e manifesta interesse.
-8. A unidade pergunta à pessoa e registra a resposta. Só com o aceite a empresa vê o nome e o contato da unidade.
-9. Qualquer pessoa confere um certificado em **Verificar certificado** ou apontando a câmera para o QR Code, que abre a certidão: trilha, horas, instituição, unidade e data, sem nome. Sistemas de RH podem fazer a mesma consulta pela API `GET /api/verificar?codigo=DH-XXXX-XXXX`, que responde em JSON.
+8. A unidade pergunta à pessoa e registra a resposta. Só com o aceite a empresa vê o nome e o contato da unidade. Se a pessoa já saiu, o contato é o do Escritório Social do estado (B10).
+9. Depois do aceite, a empresa registra a contratação. Isso alimenta o contador da página inicial e, se a empresa tem contrato com a União, o painel da cota do Decreto 9.450/2018 (B9).
+10. Qualquer pessoa confere um certificado em **Verificar certificado** ou apontando a câmera para o QR Code, que abre a certidão: trilha, horas, instituição, unidade e data, sem nome. Sistemas de RH podem fazer a mesma consulta pela API `GET /api/verificar?codigo=DH-XXXX-XXXX`, que responde em JSON.
 
 **Tecnologias e por quê.**
 
@@ -68,13 +72,14 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 - 4 unidades em RJ, MG, RN e BA;
 - 16 pessoas com nomes inventados (além da possibilidade de cadastrar novas pessoas pela interface da unidade);
-- 10 cursos em 4 modalidades (presencial, EAD, híbrido e leitura), oferecidos em cada unidade com agenda e vagas;
+- 10 cursos em 3 modalidades (presencial, EAD e híbrido) e o projeto de remição pela leitura, oferecidos em cada unidade com agenda e vagas;
+- 7 obras lidas e validadas, uma pessoa egressa e 4 Escritórios Sociais fictícios;
 - 3 especializações (eletricista instalador, padeiro e confeiteiro, desenvolvimento web);
-- 3 empresas, 8 contas IAM de demonstração (4 unidades, 3 empresas e 1 dev) e lançamentos que respeitam o teto diário.
+- 3 empresas (2 com contrato federal), 1 contratação, 8 contas IAM de demonstração (4 unidades, 3 empresas e 1 dev) e lançamentos que respeitam o teto diário.
 
 A interface marca tudo como "Dados fictícios". Os contatos usam o domínio reservado `exemplo.invalid`. Só a malha do mapa (IBGE) e as regras legais são reais.
 
-**O que funciona.** O percurso inteiro funciona, com 39 testes automatizados das regras (teto diário, 12h = 1 dia, limite de 1/3, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
+**O que funciona.** O percurso inteiro funciona, com 44 testes automatizados das regras (teto diário, 12h = 1 dia, leitura com teto de 12 obras, limite de 1/3, saída e Escritório Social, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
 
 **Limitações.**
 
@@ -126,7 +131,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 
 ## Bibliografia
 
-### B1. Lei nº 7.210, de 11 de julho de 1984 (Lei de Execução Penal)
+### B1 — Lei nº 7.210, de 11 de julho de 1984 (Lei de Execução Penal)
 
 - **Autor ou instituição:** Presidência da República (Planalto)
 - **Publicação:** 1984, texto compilado com alterações posteriores
@@ -141,7 +146,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
   - art. 129: a unidade envia todo mês ao juízo a relação de quem estudou, com as horas (base do relatório mensal para a VEP).
 - **Onde foi utilizada:** perguntas 1, 2, 3 e 4; regras do sistema (`app/remicao.php`); limitações no README.
 
-### B2. Resolução CNJ nº 391, de 10 de maio de 2021
+### B2 — Resolução CNJ nº 391, de 10 de maio de 2021
 
 - **Autor ou instituição:** Conselho Nacional de Justiça
 - **Publicação:** 2021
@@ -150,10 +155,11 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:**
   - art. 2º, parágrafo único, II: práticas educativas não escolares incluem capacitação profissional;
   - art. 3º: contam as horas de efetiva participação;
-  - art. 4º: cada atividade precisa de projeto com carga horária, responsável e conteúdo (modelo das "trilhas").
-- **Onde foi utilizada:** perguntas 1 e 2; modelo de dados das trilhas.
+  - art. 4º: cada atividade precisa de projeto com carga horária, responsável e conteúdo (modelo das "trilhas");
+  - art. 5º: remição pela leitura, com 4 dias por obra lida e avaliada, até 12 obras em 12 meses, 21 a 30 dias de leitura e relatório avaliado por comissão.
+- **Onde foi utilizada:** perguntas 1, 2 e 3; modelo de dados das trilhas; regra da leitura (`app/remicao.php`).
 
-### B3. Reincidência criminal no Brasil (relatório prévio)
+### B3 — Reincidência criminal no Brasil (relatório prévio)
 
 - **Autor ou instituição:** Departamento Penitenciário Nacional (Depen, atual Senappen), com a Universidade Federal de Pernambuco
 - **Publicação:** 2022
@@ -162,7 +168,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:** reincidência de 21,2% em até 1 ano e de 33,5% em até 5 anos, pela definição 1 do estudo. O valor de 38,9%, que circula na imprensa, não foi usado por não constar da tabela oficial.
 - **Onde foi utilizada:** perguntas 1, 2 e 4.
 
-### B4. Reincidência criminal no Brasil (relatório de pesquisa)
+### B4 — Reincidência criminal no Brasil (relatório de pesquisa)
 
 - **Autor ou instituição:** Instituto de Pesquisa Econômica Aplicada (IPEA) e Conselho Nacional de Justiça
 - **Publicação:** 2015
@@ -171,7 +177,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:** taxa de reincidência de 24,4% numa amostra de cinco unidades da federação.
 - **Onde foi utilizada:** pergunta 1.
 
-### B5. Senappen divulga informações penitenciárias referentes ao segundo semestre de 2024
+### B5 — Senappen divulga informações penitenciárias referentes ao segundo semestre de 2024
 
 - **Autor ou instituição:** Agência Gov (EBC), com dados do SISDEPEN/Senappen
 - **Publicação:** abril de 2025
@@ -180,7 +186,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:** 151.666 pessoas em atividades educacionais e 674.016 pessoas em celas físicas. O percentual de cerca de 22,5% é cálculo próprio a partir desses dois números, não um dado publicado pela fonte.
 - **Onde foi utilizada:** pergunta 1.
 
-### B6. Estudo sobre egressos do sistema prisional em Minas Gerais (Programa de Inclusão Social de Egressos, 2017 a 2020)
+### B6 — Estudo sobre egressos do sistema prisional em Minas Gerais (Programa de Inclusão Social de Egressos, 2017 a 2020)
 
 - **Autor ou instituição:** Dilemas: Revista de Estudos de Conflito e Controle Social (UFRJ), via SciELO
 - **Publicação:** artigo disponível na SciELO
@@ -189,7 +195,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:** entre os egressos acompanhados, 10,3% com carteira assinada e 40,2% desempregados; o estigma de ex-detento aparece como barreira ao emprego.
 - **Onde foi utilizada:** perguntas 1, 2 e 4.
 
-### B7. API de malhas geográficas v3 (unidades da federação do Brasil)
+### B7 — API de malhas geográficas v3 (unidades da federação do Brasil)
 
 - **Autor ou instituição:** Instituto Brasileiro de Geografia e Estatística (IBGE)
 - **Publicação:** serviço online
@@ -198,7 +204,7 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Informação utilizada:** contornos das 27 UFs, convertidos em SVG por `tools/gerar_mapa.php`.
 - **Onde foi utilizada:** mapa da página inicial; pergunta 3.
 
-### B8. Lucide (biblioteca de ícones)
+### B8 — Lucide (biblioteca de ícones)
 
 - **Autor ou instituição:** Lucide Contributors, licença ISC
 - **Publicação:** versão 0.469.0 (pacote `lucide-static`)
@@ -206,3 +212,32 @@ Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o no
 - **Data de acesso:** 20/12/2026
 - **Informação utilizada:** ícones em SVG inline da interface.
 - **Onde foi utilizada:** `app/icons/`; pergunta 3.
+
+### B9 — Decreto nº 9.450, de 24 de julho de 2018 (Política Nacional de Trabalho no âmbito do Sistema Prisional)
+
+- **Autor ou instituição:** Presidência da República (Planalto)
+- **Publicação:** 2018
+- **Link ou identificação da fonte:** https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/decreto/d9450.htm
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:**
+  - art. 5º: contratação de serviços pela administração federal com valor anual acima de R$ 330 mil exige emprego de presos e egressos; §4º permite dispensa justificada quando for inviável;
+  - art. 6º: 3% das vagas até 200 funcionários, 4% de 201 a 500, 5% de 501 a 1.000 e 6% acima de 1.000.
+- **Onde foi utilizada:** pergunta 2; painel da cota na vitrine (`app/remicao.php`, `painel_pnat`).
+
+### B10 — Escritórios Sociais ressignificam cidadania para milhares de pessoas egressas
+
+- **Autor ou instituição:** Conselho Nacional de Justiça (programa Fazendo Justiça, com o PNUD)
+- **Publicação:** notícia do CNJ
+- **Link ou identificação da fonte:** https://www.cnj.jus.br/escritorios-sociais-ressignificam-cidadania-para-milhares-de-pessoas-egressas/
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** o Escritório Social é um serviço público, mantido pelo Executivo com o Judiciário, que atende pessoas egressas e suas famílias com qualificação, documentação, moradia e saúde.
+- **Onde foi utilizada:** perguntas 2 e 3; troca do contato da unidade pelo do Escritório Social depois da saída.
+
+### B11 — Portaria Senappen nº 247, de 6 de setembro de 2023 (Selo Resgata, 5º ciclo)
+
+- **Autor ou instituição:** Secretaria Nacional de Políticas Penais (Senappen), Ministério da Justiça e Segurança Pública
+- **Publicação:** 2023
+- **Link ou identificação da fonte:** https://www.gov.br/senappen/pt-br/assuntos/noticias/5o-ciclo-de-concessao-do-selo-resgata-de-responsabilidade-social-pelo-trabalho-no-sistema-penal/SEI_MJ25373986Portaria.pdf
+- **Data de acesso:** 20/12/2026
+- **Informação utilizada:** o Selo Resgata reconhece empresas, órgãos públicos e empreendimentos que contratam pessoas presas, cumprindo alternativas penais ou egressas. Os critérios mudam a cada ciclo; por isso o sistema só cita o selo e não calcula elegibilidade.
+- **Onde foi utilizada:** pergunta 2; texto do painel da cota na vitrine.

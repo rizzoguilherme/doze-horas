@@ -68,7 +68,7 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
     <details class="curso">
       <summary>
         <span class="modalidade modalidade--<?= e($c['modalidade']) ?>"><?= e(['presencial' => 'Presencial', 'ead' => 'EAD', 'leitura' => 'Leitura', 'hibrido' => 'Híbrido'][$c['modalidade']]) ?></span>
-        <span class="curso__nome"><strong><?= e($c['trilha_nome']) ?></strong><span class="fraco"><?= e($c['habilidade']) ?> · <?= (int) $c['carga_horaria'] ?>h<?= isset($parteDe[(int) $c['trilha_id']]) ? ' · especialização ' . e($parteDe[(int) $c['trilha_id']]) : '' ?></span></span>
+        <span class="curso__nome"><strong><?= e($c['trilha_nome']) ?></strong><span class="fraco"><?= e($c['habilidade']) ?> · <?= $c['tipo'] === 'leitura' ? 'por obra lida' : (int) $c['carga_horaria'] . 'h' ?><?= isset($parteDe[(int) $c['trilha_id']]) ? ' · especialização ' . e($parteDe[(int) $c['trilha_id']]) : '' ?></span></span>
         <span class="curso__agenda num"><?= e($c['dias']) ?><br><span class="fraco"><?= e($c['horario']) ?></span></span>
         <span class="curso__vagas"><span class="numero"><?= $c['estudantes'] ?>/<?= (int) $c['vagas'] ?></span><span class="fraco">estudando / vagas</span></span>
       </summary>
@@ -85,7 +85,7 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
           <dt>Onde</dt><dd><?= e($c['local']) ?></dd>
           <dt>Quem ensina</dt><dd><?= e($c['responsavel']) ?></dd>
           <dt>Quem certifica</dt><dd><?= e($c['instituicao_nome']) ?></dd>
-          <dt>Remição</dt><dd><?= (int) $c['carga_horaria'] ?>h completas = <?= intdiv((int) $c['carga_horaria'], 12) ?> dias a menos de pena</dd>
+          <dt>Remição</dt><dd><?= $c['tipo'] === 'leitura' ? '4 dias por obra validada, até 12 obras em 12 meses' : (int) $c['carga_horaria'] . 'h completas = ' . intdiv((int) $c['carga_horaria'], 12) . ' dias a menos de pena' ?></dd>
         </dl>
       </div>
     </details>

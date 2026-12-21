@@ -170,6 +170,8 @@
 }
 .resumo > div { display: grid; gap: 4px; max-width: 15rem; }
 .resumo .fraco { font-size: var(--text-xs); line-height: 1.4; }
+.pnat { margin-bottom: var(--space-lg); }
+.pnat .resumo { margin-bottom: var(--space-sm); }
 
 /* Blocos editoriais abertos (substituem cartões genéricos) */
 .bloco { display: grid; gap: var(--space-md); align-content: start; }
@@ -274,7 +276,7 @@
 .inicio .acoes { justify-content: center; }
 
 .inicio__metricas {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: var(--space-xl);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 9rem)); gap: var(--space-xl);
   margin: var(--space-sm) 0 0;
 }
 .inicio__metricas > div { display: grid; gap: 4px; }
@@ -357,7 +359,7 @@
   .mapa__svg { max-height: 52vh; }
   .mapa__lista, .mapa__legenda { display: none; }
   .mapa__painel { grid-column: 1; grid-row: 2; }
-  .inicio__metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+  .inicio__metricas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
 }
 
 /* Faixa "O que se estuda" na home */
@@ -630,7 +632,7 @@
 @media (max-width: 40rem) {
   .conteudo { padding-top: var(--space-lg); }
   .selo--ficticio { font-size: 0.75rem; padding: 3px 8px; }
-  .inicio__metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+  .inicio__metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .inicio__metricas dd { font-size: var(--text-lg); }
   .certificado { padding: var(--space-lg); }
 }

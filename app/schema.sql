@@ -14,7 +14,10 @@ CREATE TABLE IF NOT EXISTS unidades (
 CREATE TABLE IF NOT EXISTS empresas (
     id INTEGER PRIMARY KEY,
     nome TEXT NOT NULL,
-    setor TEXT NOT NULL
+    setor TEXT NOT NULL,
+    -- Decreto 9.450/2018: contrato de serviços com a União acima de R$ 330 mil/ano exige cota de presos e egressos.
+    contrato_federal INTEGER NOT NULL DEFAULT 0,
+    postos_contrato INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -32,6 +35,8 @@ CREATE TABLE IF NOT EXISTS trilhas (
     nome TEXT NOT NULL,
     habilidade TEXT NOT NULL,
     carga_horaria INTEGER NOT NULL,
+    -- 'leitura' remite por obra validada (Res. CNJ 391/2021, art. 5º), não por horas.
+    tipo TEXT NOT NULL DEFAULT 'curso' CHECK (tipo IN ('curso', 'leitura')),
     responsavel TEXT NOT NULL,
     conteudo TEXT NOT NULL,
     instituicao_id INTEGER NOT NULL REFERENCES instituicoes(id)
@@ -42,7 +47,22 @@ CREATE TABLE IF NOT EXISTS presos (
     unidade_id INTEGER NOT NULL REFERENCES unidades(id) ON DELETE CASCADE,
     nome_ficticio TEXT NOT NULL,
     codigo_perfil TEXT NOT NULL UNIQUE,
-    opt_in_vitrine INTEGER NOT NULL DEFAULT 0
+    opt_in_vitrine INTEGER NOT NULL DEFAULT 0,
+    saida TEXT NULL
+);
+
+CREATE TABLE IF NOT EXISTS leituras (
+    id INTEGER PRIMARY KEY,
+    preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
+    obra TEXT NOT NULL,
+    data TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS escritorios_sociais (
+    uf CHAR(2) PRIMARY KEY,
+    nome TEXT NOT NULL,
+    contato TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS lancamentos (
@@ -77,9 +97,10 @@ CREATE TABLE IF NOT EXISTS interesses (
     id INTEGER PRIMARY KEY,
     empresa_id INTEGER NOT NULL REFERENCES empresas(id) ON DELETE CASCADE,
     preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
-    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceito', 'recusado')),
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aceito', 'recusado', 'contratado')),
     criado_em TEXT NOT NULL,
     respondido_em TEXT NULL,
+    contratado_em TEXT NULL,
     UNIQUE (empresa_id, preso_id)
 );
 

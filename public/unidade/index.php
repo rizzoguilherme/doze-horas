@@ -69,7 +69,7 @@ layout_inicio('Pessoas da unidade', 'unidade/index.php');
     <tbody>
     <?php foreach ($presos as $p): ?>
       <tr>
-        <td><a href="<?= url('unidade/preso.php?id=' . $p['id']) ?>"><?= e($p['nome_ficticio']) ?></a> <span class="pessoa-codigo num"><?= e($p['codigo_perfil']) ?></span></td>
+        <td><a href="<?= url('unidade/preso.php?id=' . $p['id']) ?>"><?= e($p['nome_ficticio']) ?></a> <span class="pessoa-codigo num"><?= e($p['codigo_perfil']) ?></span><?= $p['saida'] ? ' <span class="selo">Egressa</span>' : '' ?></td>
         <td class="num"><?= numero($p['horas_validas']) ?></td>
         <td class="num"><?= $p['dias_remidos'] ?></td>
         <td class="num"><?= $p['dias_revogados'] ? '<span class="selo selo--alerta">&minus;' . $p['dias_revogados'] . '</span>' : '0' ?></td>

@@ -17,6 +17,7 @@ foreach (linhas($pdo, 'SELECT p.codigo_perfil, i.status FROM interesses i JOIN p
     $statusPorCodigo[$row['codigo_perfil']] = $row['status'];
 }
 $temFiltro = $habilidade !== '' || $uf !== '';
+$pnat = painel_pnat($pdo, empresa_id());
 
 layout_inicio('Vitrine de perfis', 'empresa/index.php');
 ?>
@@ -42,6 +43,19 @@ layout_inicio('Vitrine de perfis', 'empresa/index.php');
   </form>
 </div>
 
+<?php if ($pnat['contrato_federal']): $falta = max(0, $pnat['cota'] - $pnat['contratados']); ?>
+<section class="painel pnat" aria-labelledby="t-pnat">
+  <h2 id="t-pnat">Cota do Decreto 9.450/2018</h2>
+  <div class="resumo">
+    <div><span class="numero"><?= $pnat['postos'] ?></span><span class="fraco">postos no contrato com a União</span></div>
+    <div><span class="numero"><?= $pnat['percentual'] ?>%</span><span class="fraco">exigidos para presos e egressos</span></div>
+    <div><span class="numero"><?= $pnat['cota'] ?></span><span class="fraco">vagas da cota</span></div>
+    <div><span class="numero numero--acento"><?= $pnat['contratados'] ?></span><span class="fraco">contratadas pelo Doze Horas</span></div>
+  </div>
+  <p class="nota"><?= $falta ? "Faltam $falta vaga(s) para cumprir a cota." : 'Cota cumprida com contratações registradas aqui.' ?> Contratos de serviço acima de R$&nbsp;330 mil por ano reservam de 3% a 6% das vagas (arts. 5º e 6º). Empresas que contratam presos e egressos também podem se inscrever no Selo Resgata, da Senappen (Ministério da Justiça).</p>
+</section>
+<?php endif; ?>
+
 <div class="vitrine-meta">
   <span><?= count($perfis) ?> <?= count($perfis) === 1 ? 'perfil encontrado' : 'perfis encontrados' ?></span>
   <?php if ($temFiltro): ?>
@@ -61,10 +75,12 @@ layout_inicio('Vitrine de perfis', 'empresa/index.php');
         <strong><?= e(implode(', ', $p['habilidades'])) ?></strong>
         <?php if ($p['em_formacao']): ?><span class="diretorio__formacao">Em formação: <?= e(implode(', ', $p['em_formacao'])) ?></span><?php endif; ?>
       </span>
-      <span class="diretorio__onde"><?= icone('map-pin') ?><?= e($p['unidade_nome']) ?>,&nbsp;<?= e($p['uf']) ?></span>
+      <span class="diretorio__onde"><?= icone('map-pin') ?><?= e($p['unidade_nome']) ?>,&nbsp;<?= e($p['uf']) ?><?= $p['egressa'] ? ' · egressa' : '' ?></span>
       <span class="diretorio__horas"><span class="numero"><?= numero($p['horas_certificadas']) ?>h</span><span class="fraco">certificadas</span></span>
       <span class="diretorio__status">
-        <?php if ($st === 'aceito'): ?>
+        <?php if ($st === 'contratado'): ?>
+          <span class="selo selo--ok">Contratado</span>
+        <?php elseif ($st === 'aceito'): ?>
           <span class="selo selo--ok">Contato aceito</span>
         <?php elseif ($st === 'pendente'): ?>
           <span class="selo selo--pendente">Interesse enviado</span>

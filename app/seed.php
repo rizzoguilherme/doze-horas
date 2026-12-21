@@ -19,11 +19,11 @@ function semear(PDO $pdo): void
 {
     mt_srand(2026);
     $pdo->beginTransaction();
-    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes'] as $t) {
+    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'leituras', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes', 'escritorios_sociais'] as $t) {
         $pdo->exec("DELETE FROM $t");
     }
 
-    $pdo->exec("INSERT INTO instituicoes (id, nome) VALUES (1, 'Escola Técnica Fictícia Delta'), (2, 'Instituto Fictício Horizonte')");
+    $pdo->exec("INSERT INTO instituicoes (id, nome) VALUES (1, 'Escola Técnica Fictícia Delta'), (2, 'Instituto Fictício Horizonte'), (3, 'Instituto Fictício de Empreendedorismo')");
 
     $unidades = [
         [1, 'Unidade Prisional Fictícia Alfa', 'RJ', 'Rio de Janeiro', 'contato.alfa@exemplo.invalid'],
@@ -41,7 +41,9 @@ function semear(PDO $pdo): void
     ];
     $st = $pdo->prepare('INSERT INTO trilhas (id, nome, habilidade, carga_horaria, responsavel, conteudo, instituicao_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
     foreach ($trilhas as $t) $st->execute($t);
-    $st->execute([4, 'Clube de leitura e resenha', 'Leitura e escrita', 48, 'Mediador(a) de leitura Fictício(a)', 'Uma obra por mês, roda de conversa e resenha escrita avaliada por comissão (Res. CNJ 391/2021).', 2]);
+    // Leitura não conta horas: cada obra validada remite 4 dias, até 12 obras em 12 meses (Res. CNJ 391/2021, art. 5º).
+    $pdo->exec("INSERT INTO trilhas (id, nome, habilidade, carga_horaria, tipo, responsavel, conteudo, instituicao_id) VALUES
+        (4, 'Remição pela leitura', 'Leitura e escrita', 0, 'leitura', 'Comissão de validação fictícia', 'Empréstimo da obra na biblioteca, 21 a 30 dias de leitura e relatório avaliado pela comissão de validação.', 2)");
     $cursosEspecializacao = [
         [5, 'NR-10: segurança em eletricidade', 'Elétrica', 40, 'Educador(a) Fictício(a)', 'Riscos elétricos, bloqueio e etiquetagem, EPI e primeiros socorros.', 1],
         [6, 'Energia solar fotovoltaica', 'Elétrica', 80, 'Educador(a) Fictício(a)', 'Dimensionamento, montagem de painéis, inversores e manutenção.', 1],
@@ -49,6 +51,7 @@ function semear(PDO $pdo): void
         [8, 'Confeitaria básica', 'Confeitaria', 60, 'Educador(a) Fictício(a)', 'Massas doces, recheios, coberturas e custo de produção.', 2],
         [9, 'Informática básica', 'Informática', 40, 'Educador(a) Fictício(a)', 'Teclado, arquivos, editor de texto, planilha e segurança digital.', 1],
         [10, 'Banco de dados introdutório', 'Banco de dados', 60, 'Educador(a) Fictício(a)', 'Modelagem, SQL básico e um cadastro simples ligado a um site.', 1],
+        [11, 'Empreendedorismo e MEI', 'Empreendedorismo', 40, 'Educador(a) Fictício(a)', 'Plano de negócio, formalização como MEI, preço, divulgação e controle de caixa.', 3],
     ];
     foreach ($cursosEspecializacao as $t) $st->execute($t);
 
@@ -91,16 +94,19 @@ function semear(PDO $pdo): void
         [4, 5, 'presencial', 'Sáb', '08:00 às 12:00', 'Oficina do pavilhão 2', 16, 'Módulo de segurança antes dos painéis didáticos.'],
         [4, 8, 'presencial', 'Qua', '06:00 às 10:00', 'Cozinha-escola', 12, 'Confeitaria para o café da manhã de domingo.'],
         [4, 10, 'hibrido', 'Qua e Sex', '13:00 às 17:00', 'Laboratório', 16, 'Continua o portfólio da programação com dados de verdade (fictícios).'],
+        [1, 11, 'ead', 'Qua', '14:00 às 17:00', 'Sala de EAD', 20, 'Videoaulas e caderno de exercícios; a pessoa sai com o plano de um pequeno negócio e sabe abrir um MEI.'],
+        [3, 11, 'hibrido', 'Sáb', '08:00 às 11:00', 'Laboratório', 15, 'Videoaulas com monitor e, no fim, uma feira interna onde cada um apresenta o próprio plano.'],
     ];
     $st = $pdo->prepare('INSERT INTO ofertas (unidade_id, trilha_id, modalidade, dias, horario, local, vagas, como_funciona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     foreach ($ofertas as $o) $st->execute($o);
 
+    // Aurora e Ponte têm contrato de serviços com a União (Decreto 9.450/2018): 180 e 320 postos.
     $empresas = [
-        [1, 'Construtora Fictícia Aurora', 'Construção civil'],
-        [2, 'Padaria Fictícia Trigo Bom', 'Alimentação'],
-        [3, 'Tech Fictícia Ponte', 'Tecnologia'],
+        [1, 'Construtora Fictícia Aurora', 'Construção civil', 1, 180],
+        [2, 'Padaria Fictícia Trigo Bom', 'Alimentação', 0, 0],
+        [3, 'Tech Fictícia Ponte', 'Tecnologia', 1, 320],
     ];
-    $st = $pdo->prepare('INSERT INTO empresas (id, nome, setor) VALUES (?, ?, ?)');
+    $st = $pdo->prepare('INSERT INTO empresas (id, nome, setor, contrato_federal, postos_contrato) VALUES (?, ?, ?, ?, ?)');
     foreach ($empresas as $e) $st->execute($e);
 
     $senhaDemo = password_hash('demo123', PASSWORD_DEFAULT);
@@ -183,12 +189,30 @@ function semear(PDO $pdo): void
         $insCert->execute([1, $trilha, codigo_seed('DH', 2), $dia->format('Y-m-d'), $horas]);
     }
 
+    // Remição pela leitura: obras validadas pela comissão, 4 dias cada.
+    $pdo->exec("INSERT INTO leituras (preso_id, obra, data, criado_em) VALUES
+        (2, 'Dom Casmurro', '2026-09-28', '2026-09-28'), (2, 'O cortiço', '2026-10-29', '2026-10-29'), (2, 'Vidas secas', '2026-11-27', '2026-11-27'),
+        (6, 'Capitães da Areia', '2026-10-15', '2026-10-15'), (6, 'Memórias póstumas de Brás Cubas', '2026-11-16', '2026-11-16'),
+        (10, 'O alienista', '2026-11-20', '2026-11-20'), (14, 'Quarto de despejo', '2026-12-04', '2026-12-04')");
+
+    // Escritórios Sociais (fictícios): depois da saída, são eles que acompanham a pessoa egressa.
+    $pdo->exec("INSERT INTO escritorios_sociais (uf, nome, contato) VALUES
+        ('RJ', 'Escritório Social Fictício do Rio de Janeiro', 'escritorio.rj@exemplo.invalid'),
+        ('MG', 'Escritório Social Fictício de Minas Gerais', 'escritorio.mg@exemplo.invalid'),
+        ('RN', 'Escritório Social Fictício do Rio Grande do Norte', 'escritorio.rn@exemplo.invalid'),
+        ('BA', 'Escritório Social Fictício da Bahia', 'escritorio.ba@exemplo.invalid')");
+
+    // Preso 13 (Ômega, BA) saiu depois do último lançamento e foi contratado pela Tech Ponte.
+    $saida = (new DateTimeImmutable((string) $pdo->query('SELECT MAX(data) FROM lancamentos WHERE preso_id = 13')->fetchColumn()))->modify('+5 days');
+    $pdo->prepare('UPDATE presos SET saida = ? WHERE id = 13')->execute([$saida->format('Y-m-d')]);
+
     // Interesses: presos 1, 5, 9 e 13 estão na vitrine (posição 0 com opt-in); 2 e 6 também.
-    $pdo->exec("INSERT INTO interesses (empresa_id, preso_id, status, criado_em, respondido_em) VALUES
-        (1, 1, 'aceito', '2026-12-11', '2026-12-12'),
-        (3, 5, 'recusado', '2026-12-11', '2026-12-13'),
-        (1, 9, 'pendente', '2026-12-14', NULL),
-        (2, 2, 'pendente', '2026-12-15', NULL)");
+    $pdo->exec("INSERT INTO interesses (empresa_id, preso_id, status, criado_em, respondido_em, contratado_em) VALUES
+        (1, 1, 'aceito', '2026-12-11', '2026-12-12', NULL),
+        (3, 5, 'recusado', '2026-12-11', '2026-12-13', NULL),
+        (1, 9, 'pendente', '2026-12-14', NULL, NULL),
+        (2, 2, 'pendente', '2026-12-15', NULL, NULL),
+        (3, 13, 'contratado', '2026-12-01', '2026-12-03', '2026-12-08')");
 
     $pdo->exec("INSERT INTO auditoria (criado_em, usuario_email, papel, acao, entidade, detalhes) VALUES
         ('2026-12-10 14:22:00', 'alfa@dozehoras.demo', 'unidade', 'falta_grave.registrar', 'preso#1', '2 dia(s) revogado(s) · Processo 0000001-11.2026.8.19.0000 (FICTÍCIO)'),
@@ -201,7 +225,7 @@ function semear(PDO $pdo): void
 
 function restaurar_demo(PDO $pdo): void
 {
-    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes'] as $t) {
+    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'leituras', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes', 'escritorios_sociais'] as $t) {
         $pdo->exec("DROP TABLE IF EXISTS $t");
     }
     migrar($pdo);

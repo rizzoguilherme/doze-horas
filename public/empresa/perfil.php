@@ -8,8 +8,13 @@ $perfil = perfil_para_empresa($pdo, empresa_id(), $codigo) ?? nao_encontrado('Pe
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
-        manifestar_interesse($pdo, empresa_id(), $codigo, hoje());
-        flash('Interesse enviado. A unidade vai perguntar à pessoa se ela aceita o contato.');
+        if (($_POST['acao'] ?? '') === 'contratar') {
+            registrar_contratacao($pdo, empresa_id(), $codigo, hoje());
+            flash('Contratação registrada. Ela entra no indicador público de impacto.');
+        } else {
+            manifestar_interesse($pdo, empresa_id(), $codigo, hoje());
+            flash('Interesse enviado. A unidade vai perguntar à pessoa se ela aceita o contato.');
+        }
     } catch (DomainException $e) {
         flash($e->getMessage(), 'erro');
     }
@@ -22,7 +27,7 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
 <div class="cabeca">
   <div>
     <h1 class="num"><?= e($perfil['codigo_perfil']) ?></h1>
-    <p><?= icone('map-pin') ?> <?= e($perfil['unidade_nome']) ?>,&nbsp;<?= e($perfil['uf']) ?></p>
+    <p><?= icone('map-pin') ?> <?= e($perfil['unidade_nome']) ?>,&nbsp;<?= e($perfil['uf']) ?><?= $perfil['egressa'] ? ' · <span class="selo">Egressa</span>' : '' ?></p>
   </div>
 </div>
 
@@ -62,7 +67,7 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
   </div>
 
   <div class="prontuario__lateral">
-    <section class="painel <?= $perfil['interesse_status'] === 'aceito' ? 'contato--aceito' : '' ?>" aria-labelledby="t-contato">
+    <section class="painel <?= in_array($perfil['interesse_status'], ['aceito', 'contratado'], true) ? 'contato--aceito' : '' ?>" aria-labelledby="t-contato">
       <h2 id="t-contato">Contato</h2>
       <?php if ($perfil['interesse_status'] === null): ?>
         <p>A identidade desta pessoa é protegida. Se você manifestar interesse, a unidade pergunta a ela se aceita o contato.</p>
@@ -74,11 +79,24 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
         <p><span class="selo"><?= icone('eye-off') ?>A pessoa preferiu não seguir com o contato</span></p>
         <p class="fraco">A identidade continua protegida. Outros perfis da vitrine podem combinar com sua vaga.</p>
       <?php else: ?>
-        <p><span class="selo selo--ok"><?= icone('check') ?>A pessoa aceitou o contato</span></p>
+        <?php if ($perfil['interesse_status'] === 'contratado'): ?>
+          <p><span class="selo selo--ok"><?= icone('briefcase') ?>Contratação registrada</span></p>
+        <?php else: ?>
+          <p><span class="selo selo--ok"><?= icone('check') ?>A pessoa aceitou o contato</span></p>
+        <?php endif; ?>
         <dl class="identidade">
           <dt>Nome</dt><dd><?= e($perfil['identidade']['nome']) ?></dd>
-          <dt>Falar com a unidade</dt><dd class="num"><?= e($perfil['identidade']['unidade_contato']) ?></dd>
+          <dt>Falar com</dt><dd><?= e($perfil['identidade']['canal']) ?></dd>
+          <dt>Contato</dt><dd class="num"><?= e($perfil['identidade']['contato']) ?></dd>
         </dl>
+        <?php if ($perfil['egressa']): ?>
+          <p class="nota">A pessoa já saiu da unidade. Quem acompanha egressos é o Escritório Social do estado.</p>
+        <?php endif; ?>
+        <?php if ($perfil['interesse_status'] === 'aceito'): ?>
+          <form method="post" onsubmit="return confirm('Confirmar que a empresa contratou esta pessoa?');"><?= csrf_campo() ?><input type="hidden" name="acao" value="contratar">
+            <button class="btn btn--acento" type="submit"><?= icone('briefcase') ?>Registrar contratação</button></form>
+          <p class="nota">Conta para a cota do Decreto 9.450/2018, se a empresa tiver contrato com a União, e para o indicador público de impacto.</p>
+        <?php endif; ?>
       <?php endif; ?>
     </section>
   </div>

@@ -1,5 +1,5 @@
 <?php
-// Regras puras da remição pelo estudo (LEP, Lei 7.210/1984, art. 126 e 127).
+// Regras puras: remição pelo estudo e pela leitura (LEP, arts. 126 e 127; Res. CNJ 391/2021) e cota do Decreto 9.450/2018.
 declare(strict_types=1);
 
 // Teto diário garante as 12h "divididas, no mínimo, em 3 dias" (art. 126 §1º I).
@@ -63,6 +63,53 @@ function validar_lancamento(float $horas, string $data, float $horasJaNoDia, str
             . 'h lançadas; o máximo é 4 horas por dia (restam ' . rtrim(rtrim(number_format(max(0, $resta), 1, ',', ''), '0'), ',') . 'h).';
     }
     return null;
+}
+
+// Res. CNJ 391/2021, art. 5º, V: cada obra lida e validada remite 4 dias, até 12 obras em 12 meses.
+const DIAS_POR_OBRA = 4;
+const OBRAS_EM_12_MESES = 12;
+
+function dias_por_leitura(int $obras): int
+{
+    return $obras * DIAS_POR_OBRA;
+}
+
+/** Erro para o usuário, ou null se a obra pode ser registrada. $datas: entregas já registradas da pessoa. */
+function validar_leitura(string $obra, string $data, array $datas, string $hoje): ?string
+{
+    if (trim($obra) === '') return 'Informe o título da obra lida.';
+    $d = DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+    if (!$d || $d->format('Y-m-d') !== $data) return 'Data inválida. Use o formato AAAA-MM-DD.';
+    if ($data > $hoje) return 'Não é possível registrar leitura em data futura.';
+    $todas = array_merge($datas, [$data]);
+    sort($todas);
+    // Nenhuma janela de 12 meses pode passar de 12 obras.
+    foreach ($todas as $inicio) {
+        $fim = (new DateTimeImmutable($inicio))->modify('+12 months')->format('Y-m-d');
+        $n = count(array_filter($todas, fn($x) => $x >= $inicio && $x < $fim));
+        if ($n > OBRAS_EM_12_MESES) {
+            return 'Limite de 12 obras em 12 meses (Res. CNJ 391/2021, art. 5º, V).';
+        }
+    }
+    return null;
+}
+
+/** Decreto 9.450/2018, art. 6º: vagas de presos e egressos por contrato, conforme o número de postos. */
+function percentual_pnat(int $postos): int
+{
+    return match (true) {
+        $postos <= 0 => 0,
+        $postos <= 200 => 3,
+        $postos <= 500 => 4,
+        $postos <= 1000 => 5,
+        default => 6,
+    };
+}
+
+function cota_pnat(int $postos): int
+{
+    // O decreto não diz como arredondar; para cima, a empresa nunca fica abaixo do percentual.
+    return (int) ceil($postos * percentual_pnat($postos) / 100);
 }
 
 /** Código legível e não sequencial: 'DH' + 2 blocos → DH-K7QM-3XPA. */

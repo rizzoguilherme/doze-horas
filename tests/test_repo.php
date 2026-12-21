@@ -53,7 +53,8 @@ function test_fluxo_principal(): void
     $p = perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA');
     eq('aceito', $p['interesse_status']);
     eq('Joaquim Fictício Almeida', $p['identidade']['nome']);
-    eq('contato.alfa@exemplo.invalid', $p['identidade']['unidade_contato']);
+    eq('contato.alfa@exemplo.invalid', $p['identidade']['contato']);
+    eq('Unidade Prisional Fictícia Alfa', $p['identidade']['canal']);
 }
 
 function test_lancamento_estoura_dia(): void
@@ -161,7 +162,7 @@ function test_revogacao_some_da_vitrine(): void
     definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
     registrar_revogacao($pdo, $c['unidadeA'], $c['presoA'], 'X', '2026-12-01', 1);
     $v = vitrine($pdo);
-    eq(['codigo_perfil', 'unidade_nome', 'uf', 'habilidades', 'horas_certificadas', 'em_formacao'], array_keys($v[0]));
+    eq(['codigo_perfil', 'unidade_nome', 'uf', 'egressa', 'habilidades', 'horas_certificadas', 'em_formacao'], array_keys($v[0]));
     eq(['Elétrica predial'], $v[0]['habilidades']);
     eq(12, $v[0]['horas_certificadas']);
     eq(1, count(vitrine($pdo, 'Elétrica')));
@@ -370,4 +371,67 @@ function test_lancamento_so_em_curso_da_unidade(): void
     criar_oferta($pdo, $c['unidadeA'], $t, 'presencial', 'Sáb', '07:00', 'Cozinha', 10, 'Prática.');
     lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $t, '2026-11-01', 4, HOJE);
     eq(4.0, (float) $pdo->query('SELECT SUM(horas) FROM lancamentos')->fetchColumn());
+}
+
+function cenario_leitura(PDO $pdo, array $c): void
+{
+    $pdo->exec("INSERT INTO trilhas (id, nome, habilidade, carga_horaria, tipo, responsavel, conteudo, instituicao_id)
+        VALUES (9, 'Remição pela leitura', 'Leitura', 0, 'leitura', 'Comissão', 'Relatório de leitura.', 1)");
+    criar_oferta($pdo, $c['unidadeA'], 9, 'leitura', 'Livre', 'Livre', 'Biblioteca', 30, 'Empréstimo e relatório.');
+}
+
+function test_leitura_remite_quatro_dias_por_obra(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lanca(fn() => registrar_leitura($pdo, $c['unidadeA'], $c['presoA'], 'Dom Casmurro', '2026-11-10', HOJE), DomainException::class);
+    cenario_leitura($pdo, $c);
+    lanca(fn() => lancar_horas($pdo, $c['unidadeA'], $c['presoA'], 9, '2026-11-01', 4, HOJE), DomainException::class);
+    lanca(fn() => criar_oferta($pdo, $c['unidadeB'], 9, 'presencial', 'Seg', '08:00', 'Sala', 10, 'x'), DomainException::class);
+    registrar_leitura($pdo, $c['unidadeA'], $c['presoA'], 'Dom Casmurro', '2026-11-10', HOJE);
+    registrar_leitura($pdo, $c['unidadeA'], $c['presoA'], 'Vidas secas', '2026-12-10', HOJE);
+    lancar_dias($pdo, $c, 3);
+    $p = preso_da_unidade($pdo, $c['unidadeA'], $c['presoA']);
+    eq([2, 8, 9], [$p['obras_lidas'], $p['dias_leitura'], $p['dias_remidos']], '2 obras = 8 dias, mais 12h = 1 dia');
+    eq(false, in_array(9, array_map(fn($t) => (int) $t['trilha']['id'], progresso_trilhas($pdo, $c['presoA'])), true), 'leitura não é curso com carga');
+    eq(1, max_revogavel(remidos_ate($pdo, $c['presoA'], '2026-11-15'), 0), 'até 15/11: 1 obra = 4 dias, 1/3 = 1');
+    $rel = relatorio_mensal($pdo, $c['unidadeA'], '2026-12');
+    eq([1, 4], [$rel['linhas'][0]['obras_mes'], $rel['linhas'][0]['dias_mes']]);
+}
+
+function test_saida_passa_contato_ao_escritorio_social(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $pdo->exec("INSERT INTO escritorios_sociais (uf, nome, contato) VALUES ('RJ', 'Escritório Social Fictício RJ', 'es.rj@exemplo.invalid')");
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    lanca(fn() => registrar_saida($pdo, $c['unidadeA'], $c['presoA'], '2026-12-21', HOJE), DomainException::class);
+    registrar_saida($pdo, $c['unidadeA'], $c['presoA'], '2026-12-05', HOJE);
+    lanca(fn() => lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], '2026-12-06', 4, HOJE), DomainException::class);
+    lanca(fn() => registrar_saida($pdo, $c['unidadeA'], $c['presoA'], '2026-12-06', HOJE), DomainException::class);
+    eq(true, vitrine($pdo)[0]['egressa']);
+    manifestar_interesse($pdo, $c['empresa'], 'P-AAAA', HOJE);
+    responder_interesse($pdo, $c['unidadeA'], (int) interesses_pendentes($pdo, $c['unidadeA'])[0]['id'], true, HOJE);
+    $id = perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA')['identidade'];
+    eq(['Escritório Social Fictício RJ', 'es.rj@exemplo.invalid'], [$id['canal'], $id['contato']]);
+}
+
+function test_contratacao_e_cota_pnat(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $pdo->exec('UPDATE empresas SET contrato_federal = 1, postos_contrato = 150 WHERE id = 1');
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    manifestar_interesse($pdo, $c['empresa'], 'P-AAAA', HOJE);
+    lanca(fn() => registrar_contratacao($pdo, $c['empresa'], 'P-AAAA', HOJE), DomainException::class);
+    responder_interesse($pdo, $c['unidadeA'], (int) interesses_pendentes($pdo, $c['unidadeA'])[0]['id'], true, HOJE);
+    registrar_contratacao($pdo, $c['empresa'], 'P-AAAA', HOJE);
+    eq('contratado', perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA')['interesse_status']);
+    eq('Joaquim Fictício Almeida', perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA')['identidade']['nome'], 'contratado continua vendo o nome');
+    eq(['contrato_federal' => true, 'postos' => 150, 'percentual' => 3, 'cota' => 5, 'contratados' => 1], painel_pnat($pdo, $c['empresa']));
+    eq([1, 1], [totais_impacto($pdo)['total']['aceitos'], totais_impacto($pdo)['total']['contratados']]);
 }

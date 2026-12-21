@@ -9,8 +9,11 @@ function test_seed_consistente(): void
     eq(4, $t1['total']['estados_participantes']);
     eq(['BA', 'MG', 'RJ', 'RN'], array_keys($t1['estados']));
     eq(true, count(vitrine($pdo)) >= 3, 'vitrine com ao menos 3 perfis');
-    eq(4, $t1['total']['interesses']);
-    eq(1, $t1['total']['aceitos']);
+    eq(5, $t1['total']['interesses']);
+    eq(2, $t1['total']['aceitos'], 'aceito + contratado');
+    eq(1, $t1['total']['contratados']);
+    eq(7, (int) $pdo->query('SELECT COUNT(*) FROM leituras')->fetchColumn());
+    eq(true, linha($pdo, 'SELECT saida FROM presos WHERE id = 13')['saida'] > linha($pdo, 'SELECT MAX(data) AS d FROM lancamentos WHERE preso_id = 13')['d'], 'saída depois do último estudo');
     eq(1, (int) $pdo->query('SELECT COUNT(*) FROM revogacoes')->fetchColumn());
     eq(8, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuários: 4 unidades + 3 empresas + 1 dev');
 }
