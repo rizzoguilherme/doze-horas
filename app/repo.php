@@ -78,6 +78,7 @@ function lancar_horas(PDO $pdo, int $unidadeId, int $presoId, int $trilhaId, str
     }
     executar($pdo, 'INSERT INTO lancamentos (preso_id, trilha_id, data, horas, criado_em) VALUES (?, ?, ?, ?, ?)',
         [$presoId, $trilhaId, $data, $horas, $hoje]);
+    registrar_auditoria($pdo, 'horas.lancar', "preso#$presoId", sprintf('%.1fh na trilha #%d em %s', $horas, $trilhaId, $data));
 }
 
 function progresso_trilhas(PDO $pdo, int $presoId): array
@@ -110,6 +111,7 @@ function emitir_certificado(PDO $pdo, int $unidadeId, int $presoId, int $trilhaI
     } while (linha($pdo, 'SELECT id FROM certificados WHERE codigo = ?', [$codigo]));
     executar($pdo, 'INSERT INTO certificados (preso_id, trilha_id, codigo, emitido_em, horas) VALUES (?, ?, ?, ?, ?)',
         [$presoId, $trilhaId, $codigo, $hoje, (int) $item['trilha']['carga_horaria']]);
+    registrar_auditoria($pdo, 'certificado.emitir', $codigo, $item['trilha']['nome'] . ' (' . (int) $item['trilha']['carga_horaria'] . 'h)');
     return $codigo;
 }
 
@@ -126,12 +128,145 @@ function registrar_revogacao(PDO $pdo, int $unidadeId, int $presoId, string $pro
     }
     executar($pdo, 'INSERT INTO revogacoes (preso_id, processo, data, dias, criado_em) VALUES (?, ?, ?, ?, ?)',
         [$presoId, trim($processo), $data, $dias, date('Y-m-d')]);
+    registrar_auditoria($pdo, 'falta_grave.registrar', "preso#$presoId", "$dias dia(s) revogado(s) · Processo " . trim($processo));
 }
 
 function definir_opt_in(PDO $pdo, int $unidadeId, int $presoId, bool $sim): void
 {
     exigir_preso($pdo, $unidadeId, $presoId);
     executar($pdo, 'UPDATE presos SET opt_in_vitrine = ? WHERE id = ?', [$sim ? 1 : 0, $presoId]);
+    registrar_auditoria($pdo, 'vitrine.opt_in', "preso#$presoId", $sim ? 'Autorizou perfil anônimo na vitrine' : 'Retirou perfil da vitrine');
+}
+
+/** Cadastra nova pessoa em estudo na unidade, gerando código anônimo único P-XXXX. */
+function cadastrar_preso(PDO $pdo, int $unidadeId, string $nomeFicticio, bool $optIn = false): array
+{
+    $nomeFicticio = trim(preg_replace('/\s+/', ' ', $nomeFicticio) ?? '');
+    if (mb_strlen($nomeFicticio) < 3) {
+        throw new DomainException('Informe um nome fictício com pelo menos 3 caracteres.');
+    }
+    if (!linha($pdo, 'SELECT id FROM unidades WHERE id = ?', [$unidadeId])) {
+        throw new DomainException('Unidade prisional inexistente.');
+    }
+    do {
+        $codigo = gerar_codigo('P', 1);
+    } while (linha($pdo, 'SELECT id FROM presos WHERE codigo_perfil = ?', [$codigo]));
+    executar(
+        $pdo,
+        'INSERT INTO presos (unidade_id, nome_ficticio, codigo_perfil, opt_in_vitrine) VALUES (?, ?, ?, ?)',
+        [$unidadeId, $nomeFicticio, $codigo, $optIn ? 1 : 0]
+    );
+    $novoId = (int) $pdo->lastInsertId();
+    registrar_auditoria($pdo, 'preso.cadastrar', $codigo, "Cadastro na unidade #$unidadeId (vitrine: " . ($optIn ? 'sim' : 'não') . ')');
+    return ['id' => $novoId, 'codigo_perfil' => $codigo];
+}
+
+/** IAM: lista usuários com papel e vínculo, sem nunca expor hash de senha. */
+function listar_usuarios_iam(PDO $pdo): array
+{
+    return linhas($pdo, "SELECT us.id, us.papel, us.nome, us.email, us.unidade_id, us.empresa_id,
+            un.nome AS unidade_nome, un.uf AS unidade_uf, em.nome AS empresa_nome, em.setor AS empresa_setor
+        FROM usuarios us
+        LEFT JOIN unidades un ON un.id = us.unidade_id
+        LEFT JOIN empresas em ON em.id = us.empresa_id
+        ORDER BY CASE us.papel WHEN 'dev' THEN 1 WHEN 'unidade' THEN 2 ELSE 3 END, us.id");
+}
+
+function validar_vinculo_iam(PDO $pdo, string $papel, ?int $unidadeId, ?int $empresaId): array
+{
+    if (!in_array($papel, ['unidade', 'empresa', 'dev'], true)) {
+        throw new DomainException('Papel IAM inválido.');
+    }
+    if ($papel === 'unidade') {
+        if (!$unidadeId || !linha($pdo, 'SELECT id FROM unidades WHERE id = ?', [$unidadeId])) {
+            throw new DomainException('Selecione uma unidade prisional válida para o papel Unidade.');
+        }
+        return [$unidadeId, null];
+    }
+    if ($papel === 'empresa') {
+        if (!$empresaId || !linha($pdo, 'SELECT id FROM empresas WHERE id = ?', [$empresaId])) {
+            throw new DomainException('Selecione uma empresa parceira válida para o papel Empresa.');
+        }
+        return [null, $empresaId];
+    }
+    return [null, null];
+}
+
+function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha, string $papel, ?int $unidadeId, ?int $empresaId): int
+{
+    $nome = trim(preg_replace('/\s+/', ' ', $nome) ?? '');
+    $email = mb_strtolower(trim($email));
+    if (mb_strlen($nome) < 3) throw new DomainException('Informe um nome com pelo menos 3 caracteres.');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new DomainException('Informe um e-mail válido.');
+    if (mb_strlen($senha) < 6) throw new DomainException('A senha deve ter pelo menos 6 caracteres.');
+    if (linha($pdo, 'SELECT id FROM usuarios WHERE lower(email) = ?', [$email])) {
+        throw new DomainException('Já existe um acesso cadastrado com este e-mail.');
+    }
+    [$uId, $eId] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId);
+    executar(
+        $pdo,
+        'INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id) VALUES (?, ?, ?, ?, ?, ?)',
+        [$papel, $nome, $email, password_hash($senha, PASSWORD_DEFAULT), $uId, $eId]
+    );
+    $novoId = (int) $pdo->lastInsertId();
+    registrar_auditoria($pdo, 'iam.criar_usuario', $email, "Papel $papel");
+    return $novoId;
+}
+
+function atualizar_papel_usuario(PDO $pdo, int $usuarioId, string $papel, ?int $unidadeId, ?int $empresaId): void
+{
+    $u = linha($pdo, 'SELECT email FROM usuarios WHERE id = ?', [$usuarioId]);
+    if (!$u) {
+        throw new DomainException('Usuário não encontrado.');
+    }
+    [$uId, $eId] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId);
+    executar(
+        $pdo,
+        'UPDATE usuarios SET papel = ?, unidade_id = ?, empresa_id = ? WHERE id = ?',
+        [$papel, $uId, $eId, $usuarioId]
+    );
+    registrar_auditoria($pdo, 'iam.alterar_papel', (string) $u['email'], "Novo papel: $papel");
+}
+
+function registrar_auditoria(PDO $pdo, string $acao, string $entidade, string $detalhes, ?string $email = null, ?string $papelAtor = null): void
+{
+    $atorEmail = $email ?? email_usuario() ?? 'sistema@dozehoras.demo';
+    $atorPapel = $papelAtor ?? papel() ?? 'sistema';
+    $quando = function_exists('agora_br') ? agora_br() : date('Y-m-d H:i:s');
+    executar(
+        $pdo,
+        'INSERT INTO auditoria (criado_em, usuario_email, papel, acao, entidade, detalhes) VALUES (?, ?, ?, ?, ?, ?)',
+        [$quando, $atorEmail, $atorPapel, $acao, $entidade, $detalhes]
+    );
+}
+
+function listar_auditoria(PDO $pdo, int $limite = 40): array
+{
+    return linhas($pdo, 'SELECT * FROM auditoria ORDER BY id DESC LIMIT ?', [$limite]);
+}
+
+/** Dados completos e hash determinístico de integridade para o Extrato Oficial da VEP. */
+function extrato_vep(PDO $pdo, int $unidadeId, int $presoId): ?array
+{
+    $preso = preso_da_unidade($pdo, $unidadeId, $presoId);
+    if (!$preso) return null;
+    $unidade = linha($pdo, 'SELECT * FROM unidades WHERE id = ?', [$unidadeId]);
+    $trilhas = progresso_trilhas($pdo, $presoId);
+    $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data, id', [$presoId]);
+    $lancamentos = linhas($pdo, 'SELECT l.data, l.horas, t.nome AS trilha_nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data, l.id', [$presoId]);
+    $residuoHoras = round(fmod((float) $preso['horas_validas'], 12.0), 1);
+    $payload = json_encode([$preso['id'], $preso['horas_validas'], $preso['dias_liquidos'], $lancamentos, $revogacoes]);
+    $hash = 'EXT-' . strtoupper(substr(hash('sha256', (string) $payload), 0, 8));
+    return [
+        'preso' => $preso,
+        'unidade' => $unidade,
+        'trilhas' => $trilhas,
+        'revogacoes' => $revogacoes,
+        'lancamentos' => $lancamentos,
+        'residuo_horas' => $residuoHoras,
+        'faltam_proximo_dia' => round(12.0 - $residuoHoras, 1),
+        'codigo_extrato' => $hash,
+    ];
 }
 
 /** Presos com opt-in e ≥1 certificado. Nunca expõe nome nem revogações. */
@@ -184,6 +319,7 @@ function perfil_para_empresa(PDO $pdo, int $empresaId, string $codigoPerfil): ?a
         FROM certificados c JOIN trilhas t ON t.id = c.trilha_id JOIN instituicoes i ON i.id = t.instituicao_id
         WHERE c.preso_id = ? ORDER BY c.emitido_em', [$preso['id']]);
     $perfil['em_formacao'] = em_formacao($pdo, (int) $preso['id']);
+    $perfil['especializacoes'] = especializacoes_do_preso($pdo, (int) $preso['id']);
     $perfil['interesse_status'] = $status;
     $perfil['identidade'] = $status === 'aceito'
         ? ['nome' => $preso['nome_ficticio'], 'unidade_contato' => $preso['contato']]
@@ -199,6 +335,7 @@ function manifestar_interesse(PDO $pdo, int $empresaId, string $codigoPerfil, st
     $presoId = (int) linha($pdo, 'SELECT id FROM presos WHERE codigo_perfil = ?', [$codigoPerfil])['id'];
     if (linha($pdo, 'SELECT id FROM interesses WHERE empresa_id = ? AND preso_id = ?', [$empresaId, $presoId])) return;
     executar($pdo, 'INSERT INTO interesses (empresa_id, preso_id, criado_em) VALUES (?, ?, ?)', [$empresaId, $presoId, $agora]);
+    registrar_auditoria($pdo, 'interesse.manifestar', $codigoPerfil, "Empresa #$empresaId manifestou interesse");
 }
 
 function interesses_pendentes(PDO $pdo, int $unidadeId): array
@@ -214,6 +351,7 @@ function responder_interesse(PDO $pdo, int $unidadeId, int $interesseId, bool $a
         WHERE i.id = ? AND p.unidade_id = ? AND i.status = 'pendente'", [$interesseId, $unidadeId]);
     if (!$ok) throw new DomainException('Interesse não encontrado ou já respondido.');
     executar($pdo, 'UPDATE interesses SET status = ?, respondido_em = ? WHERE id = ?', [$aceito ? 'aceito' : 'recusado', $agora, $interesseId]);
+    registrar_auditoria($pdo, 'interesse.responder', "interesse#$interesseId", $aceito ? 'Contato autorizado pela pessoa' : 'Contato recusado pela pessoa');
 }
 
 /** Público. Não expõe nome, perfil nem revogações. */
@@ -237,7 +375,7 @@ function totais_impacto(PDO $pdo): array
         foreach (linhas($pdo, 'SELECT * FROM presos WHERE unidade_id = ?', [$u['id']]) as $p) {
             $r = resumo_preso($pdo, $p);
             $estados[$u['uf']]['horas'] += $r['horas_validas'];
-            $estados[$u['uf']]['dias_remidos'] += $r['dias_remidos'];
+            $estados[$u['uf']]['dias_remidos'] += $r['dias_liquidos'];
             $estados[$u['uf']]['certificados'] += $r['certificados'];
         }
     }
@@ -253,4 +391,145 @@ function totais_impacto(PDO $pdo): array
             'aceitos' => (int) $int['a'],
         ],
     ];
+}
+
+/** Relatório do mês para a VEP: horas e dias do mês por pessoa, mais o saldo acumulado. */
+function relatorio_mensal(PDO $pdo, int $unidadeId, string $mes): array
+{
+    if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $mes)) throw new DomainException('Mês inválido.');
+    $inicio = $mes . '-01';
+    $fim = date('Y-m-t', strtotime($inicio));
+    $antes = date('Y-m-d', strtotime($inicio . ' -1 day'));
+    $linhas = [];
+    $totais = ['horas_mes' => 0.0, 'dias_mes' => 0, 'revogados_mes' => 0, 'dias_saldo' => 0];
+    foreach (presos_da_unidade($pdo, $unidadeId) as $p) {
+        $lancs = lancamentos_do_preso($pdo, (int) $p['id']);
+        $hFim = horas_validas_total($lancs, $fim);
+        $hAntes = horas_validas_total($lancs, $antes);
+        $revMes = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS d FROM revogacoes WHERE preso_id = ? AND data BETWEEN ? AND ?', [$p['id'], $inicio, $fim])['d'];
+        $revAte = (int) linha($pdo, 'SELECT COALESCE(SUM(dias), 0) AS d FROM revogacoes WHERE preso_id = ? AND data <= ?', [$p['id'], $fim])['d'];
+        $l = [
+            'nome' => $p['nome_ficticio'],
+            'codigo_perfil' => $p['codigo_perfil'],
+            'horas_mes' => round($hFim - $hAntes, 1),
+            'dias_mes' => dias_remidos($hFim) - dias_remidos($hAntes),
+            'revogados_mes' => $revMes,
+            'dias_saldo' => dias_remidos($hFim) - $revAte,
+            'certificados_mes' => (int) linha($pdo, 'SELECT COUNT(*) AS n FROM certificados WHERE preso_id = ? AND emitido_em BETWEEN ? AND ?', [$p['id'], $inicio, $fim])['n'],
+        ];
+        foreach ($totais as $k => $_) $totais[$k] += $l[$k];
+        $linhas[] = $l;
+    }
+    $codigo = 'REL-' . strtoupper(substr(hash('sha256', json_encode([$unidadeId, $mes, $linhas])), 0, 8));
+    return ['mes' => $mes, 'inicio' => $inicio, 'fim' => $fim, 'linhas' => $linhas, 'totais' => $totais, 'codigo' => $codigo];
+}
+
+/** Resposta da API pública de verificação: [status HTTP, corpo]. Nunca expõe nome nem perfil. */
+function resposta_verificacao(PDO $pdo, string $codigo): array
+{
+    $codigo = strtoupper(trim($codigo));
+    if (!preg_match('/^DH-[A-Z0-9]{4}-[A-Z0-9]{4}$/', $codigo)) {
+        return [400, ['valido' => false, 'erro' => 'Formato esperado: DH-XXXX-XXXX']];
+    }
+    $c = verificar_certificado($pdo, $codigo);
+    if (!$c) return [404, ['valido' => false, 'codigo' => $codigo, 'erro' => 'Certificado não encontrado']];
+    return [200, ['valido' => true, 'certificado' => [
+        'codigo' => $c['codigo'],
+        'trilha' => $c['trilha_nome'],
+        'habilidade' => $c['habilidade'],
+        'horas' => (int) $c['horas'],
+        'instituicao' => $c['instituicao_nome'],
+        'unidade' => $c['unidade_nome'],
+        'uf' => $c['uf'],
+        'emitido_em' => $c['emitido_em'],
+    ], 'aviso' => 'Protótipo com dados fictícios.']];
+}
+
+const MODALIDADES = ['presencial' => 'Presencial', 'ead' => 'A distância (EAD)', 'leitura' => 'Remição pela leitura', 'hibrido' => 'Híbrido'];
+
+function criar_trilha(PDO $pdo, string $nome, string $habilidade, int $carga, string $responsavel, string $conteudo, int $instituicaoId): int
+{
+    if (trim($nome) === '' || trim($habilidade) === '' || $carga < 12) throw new DomainException('Informe nome, habilidade e carga horária de ao menos 12h.');
+    if (!linha($pdo, 'SELECT id FROM instituicoes WHERE id = ?', [$instituicaoId])) throw new DomainException('Instituição inválida.');
+    executar($pdo, 'INSERT INTO trilhas (nome, habilidade, carga_horaria, responsavel, conteudo, instituicao_id) VALUES (?, ?, ?, ?, ?, ?)',
+        [trim($nome), trim($habilidade), $carga, trim($responsavel), trim($conteudo), $instituicaoId]);
+    $id = (int) $pdo->lastInsertId();
+    registrar_auditoria($pdo, 'trilha.criar', "trilha#$id", trim($nome) . " ({$carga}h)");
+    return $id;
+}
+
+function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidade, string $dias, string $horario, string $local, int $vagas, string $comoFunciona): void
+{
+    if (!isset(MODALIDADES[$modalidade])) throw new DomainException('Modalidade inválida.');
+    if ($vagas < 1 || trim($dias) === '' || trim($horario) === '') throw new DomainException('Informe dias, horário e vagas.');
+    if (linha($pdo, 'SELECT id FROM ofertas WHERE unidade_id = ? AND trilha_id = ?', [$unidadeId, $trilhaId])) {
+        throw new DomainException('Este curso já é oferecido nesta unidade.');
+    }
+    executar($pdo, 'INSERT INTO ofertas (unidade_id, trilha_id, modalidade, dias, horario, local, vagas, como_funciona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$unidadeId, $trilhaId, $modalidade, trim($dias), trim($horario), trim($local), $vagas, trim($comoFunciona)]);
+    registrar_auditoria($pdo, 'oferta.criar', "unidade#$unidadeId", "Trilha #$trilhaId · $modalidade · " . trim($dias));
+}
+
+/** Catálogo público de cursos por unidade; conta só quem já tem horas na trilha, sem identificar ninguém. */
+function cursos_oferecidos(PDO $pdo, ?string $uf = null): array
+{
+    $sql = 'SELECT o.*, t.nome AS trilha_nome, t.habilidade, t.carga_horaria, t.conteudo, t.responsavel, i.nome AS instituicao_nome,
+            u.nome AS unidade_nome, u.uf, u.cidade,
+            (SELECT COUNT(DISTINCT l.preso_id) FROM lancamentos l JOIN presos p ON p.id = l.preso_id
+              WHERE l.trilha_id = o.trilha_id AND p.unidade_id = o.unidade_id) AS estudantes
+        FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id JOIN instituicoes i ON i.id = t.instituicao_id JOIN unidades u ON u.id = o.unidade_id';
+    $p = [];
+    if ($uf) { $sql .= ' WHERE u.uf = ?'; $p[] = $uf; }
+    $linhas = linhas($pdo, $sql . ' ORDER BY u.uf, u.nome, t.nome', $p);
+    foreach ($linhas as &$l) $l['estudantes'] = (int) $l['estudantes'];
+    return $linhas;
+}
+
+/** Especialização: vários cursos de uma área; concluída quando a pessoa tem o certificado de todos. */
+function criar_especializacao(PDO $pdo, string $nome, string $area, string $descricao, array $trilhaIds): int
+{
+    $ids = array_values(array_filter(array_unique(array_map('intval', $trilhaIds))));
+    if (trim($nome) === '' || trim($area) === '') throw new DomainException('Informe nome e área da especialização.');
+    if (count($ids) < 2) throw new DomainException('Uma especialização reúne ao menos 2 cursos.');
+    $marcas = implode(',', array_fill(0, count($ids), '?'));
+    if ((int) linha($pdo, "SELECT COUNT(*) AS n FROM trilhas WHERE id IN ($marcas)", $ids)['n'] !== count($ids)) {
+        throw new DomainException('Curso inválido na especialização.');
+    }
+    executar($pdo, 'INSERT INTO especializacoes (nome, area, descricao) VALUES (?, ?, ?)', [trim($nome), trim($area), trim($descricao)]);
+    $id = (int) $pdo->lastInsertId();
+    foreach ($ids as $ordem => $t) {
+        executar($pdo, 'INSERT INTO especializacao_trilhas (especializacao_id, trilha_id, ordem) VALUES (?, ?, ?)', [$id, $t, $ordem + 1]);
+    }
+    registrar_auditoria($pdo, 'especializacao.criar', "especializacao#$id", trim($nome) . ' · ' . count($ids) . ' cursos');
+    return $id;
+}
+
+function especializacoes(PDO $pdo): array
+{
+    $cursos = linhas($pdo, 'SELECT et.especializacao_id, t.id, t.nome, t.habilidade, t.carga_horaria
+        FROM especializacao_trilhas et JOIN trilhas t ON t.id = et.trilha_id ORDER BY et.ordem');
+    $lista = linhas($pdo, 'SELECT * FROM especializacoes ORDER BY area, nome');
+    foreach ($lista as &$e) {
+        $e['trilhas'] = array_values(array_filter($cursos, fn($t) => (int) $t['especializacao_id'] === (int) $e['id']));
+        $e['carga_total'] = (int) array_sum(array_column($e['trilhas'], 'carga_horaria'));
+    }
+    return $lista;
+}
+
+/** Só as especializações em que a pessoa já estudou algum curso, com quantos certificados tem. */
+function especializacoes_do_preso(PDO $pdo, int $presoId): array
+{
+    $cert = array_map('intval', array_column(linhas($pdo, 'SELECT trilha_id FROM certificados WHERE preso_id = ?', [$presoId]), 'trilha_id'));
+    $estudou = array_map('intval', array_column(linhas($pdo, 'SELECT DISTINCT trilha_id FROM lancamentos WHERE preso_id = ?', [$presoId]), 'trilha_id'));
+    $saida = [];
+    foreach (especializacoes($pdo) as $e) {
+        $ids = array_map('intval', array_column($e['trilhas'], 'id'));
+        if (!array_intersect($ids, $estudou)) continue;
+        $e['feitos'] = array_values(array_intersect($ids, $cert));
+        $e['concluidas'] = count($e['feitos']);
+        $e['total'] = count($ids);
+        $e['completa'] = $e['concluidas'] === $e['total'];
+        $saida[] = $e;
+    }
+    return $saida;
 }

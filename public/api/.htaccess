@@ -1,0 +1,3 @@
+# /api/verificar?codigo=... sem a extensão .php
+RewriteEngine On
+RewriteRule ^verificar/?$ verificar.php [L,QSA]

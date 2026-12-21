@@ -38,6 +38,8 @@ $trilhas = progresso_trilhas($pdo, $id);
 $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data', [$id]);
 $maxAgora = max_revogavel($preso['dias_remidos'], $preso['dias_revogados']);
 $ultimos = linhas($pdo, 'SELECT l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
+$residuoHoras = round(fmod((float) $preso['horas_validas'], 12.0), 1);
+$faltamProximoDia = round(12.0 - $residuoHoras, 1);
 
 layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 ?>
@@ -45,8 +47,9 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 <div class="cabeca">
   <div>
     <h1><?= e($preso['nome_ficticio']) ?></h1>
-    <p>Perfil anônimo na vitrine: <span class="num"><?= e($preso['codigo_perfil']) ?></span></p>
+    <p>Perfil anônimo na vitrine: <span class="num"><?= e($preso['codigo_perfil']) ?></span> · Saldo residual: <span class="num"><?= numero($residuoHoras) ?>h</span> (faltam <span class="num"><?= numero($faltamProximoDia) ?>h</span> para remir +1 dia).</p>
   </div>
+  <a class="btn" href="<?= url('unidade/extrato.php?id=' . $id) ?>"><?= icone('scroll-text') ?>Emitir extrato para VEP</a>
 </div>
 
 <div class="resumo">
@@ -56,95 +59,121 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
   <div><span class="numero numero--acento"><?= $preso['dias_liquidos'] ?></span><span class="fraco">dias de pena remidos no saldo</span></div>
 </div>
 
-<div class="grade-2">
-  <section class="cartao" aria-labelledby="t-trilhas">
-    <h2 id="t-trilhas"><?= icone('scroll-text') ?> Trilhas de estudo</h2>
-    <ul class="lista-limpa trilhas">
-    <?php foreach ($trilhas as $t): $pct = min(100, $t['horas_validas'] / $t['trilha']['carga_horaria'] * 100); ?>
-      <li>
-        <div class="trilhas__topo">
-          <strong><?= e($t['trilha']['nome']) ?></strong>
-          <span class="num fraco"><?= numero($t['horas_validas']) ?> de <?= (int) $t['trilha']['carga_horaria'] ?>h</span>
-        </div>
-        <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pct ?>" aria-label="Progresso em <?= e($t['trilha']['nome']) ?>"><i style="width: <?= number_format($pct, 1, '.', '') ?>%"></i></div>
-        <div class="trilhas__acao">
-        <?php if ($t['certificado']): ?>
-          <span class="selo selo--ok"><?= icone('award') ?>Certificado</span>
-          <a class="num" href="<?= url('verificar.php?codigo=' . urlencode($t['certificado']['codigo'])) ?>"><?= e($t['certificado']['codigo']) ?></a>
-        <?php elseif ($t['concluida']): ?>
-          <form method="post"><?= csrf_campo() ?><input type="hidden" name="acao" value="certificar"><input type="hidden" name="trilha" value="<?= (int) $t['trilha']['id'] ?>">
-            <button class="btn btn--acento" type="submit"><?= icone('award') ?>Emitir certificado</button></form>
-        <?php else: ?>
-          <span class="fraco">Certifica: <?= e($t['trilha']['instituicao_nome']) ?> (fictícia)</span>
-        <?php endif; ?>
-        </div>
-      </li>
-    <?php endforeach; ?>
-    </ul>
-  </section>
-
-  <section class="cartao" aria-labelledby="t-lancar">
-    <h2 id="t-lancar"><?= icone('clock') ?> Lançar horas de estudo</h2>
-    <form class="form" method="post">
-      <?= csrf_campo() ?><input type="hidden" name="acao" value="lancar">
-      <label class="campo"><span>Trilha</span>
-        <select name="trilha" required>
-          <?php foreach ($trilhas as $t): ?><option value="<?= (int) $t['trilha']['id'] ?>"><?= e($t['trilha']['nome']) ?></option><?php endforeach; ?>
-        </select>
-      </label>
-      <div class="form form--linha">
-        <label class="campo"><span>Data</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
-        <label class="campo"><span>Horas</span><input type="number" name="horas" required min="0.5" max="4" step="0.5" value="4"></label>
-      </div>
-      <small class="fraco">Máximo de 4 horas por dia, somando todas as trilhas.</small>
-      <div><button class="btn btn--acento" type="submit">Lançar horas</button></div>
-    </form>
-    <?php if ($ultimos): ?>
-      <h3>Últimos lançamentos</h3>
-      <table class="tabela"><tbody>
-      <?php foreach ($ultimos as $l): ?>
-        <tr><td class="num"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?></td><td class="num"><?= numero((float) $l['horas']) ?>h</td></tr>
-      <?php endforeach; ?>
-      </tbody></table>
-    <?php endif; ?>
-  </section>
-
-  <section class="cartao" aria-labelledby="t-vitrine">
-    <h2 id="t-vitrine"><?= icone('eye-off') ?> Vitrine anônima</h2>
-    <p class="fraco">Com a autorização da pessoa, o perfil aparece para empresas só com habilidades e horas certificadas. Nome, pena e falta grave nunca aparecem. A identidade só é revelada se ela aceitar um contato.</p>
-    <form method="post"><?= csrf_campo() ?><input type="hidden" name="acao" value="vitrine">
-      <?php if ($preso['opt_in_vitrine']): ?>
-        <p><span class="selo selo--ok">Autorizou o perfil anônimo</span><?= $preso['certificados'] ? '' : ' <span class="fraco">Aparece após o primeiro certificado.</span>' ?></p>
-        <input type="hidden" name="sim" value="0"><button class="btn" type="submit">Retirar da vitrine</button>
-      <?php else: ?>
-        <input type="hidden" name="sim" value="1"><button class="btn" type="submit">Registrar autorização da pessoa</button>
-      <?php endif; ?>
-    </form>
-  </section>
-
-  <section class="cartao" aria-labelledby="t-falta">
-    <h2 id="t-falta"><?= icone('gavel') ?> Falta grave</h2>
-    <p class="fraco">Por decisão judicial, até 1/3 do tempo remido pode ser revogado (LEP, art. 127). Registre aqui a decisão. Ela não aparece para empresas.</p>
-    <?php if ($revogacoes): ?>
+<div class="prontuario">
+  <div class="prontuario__principal">
+    <section class="bloco" aria-labelledby="t-trilhas">
+      <h2 id="t-trilhas">Trilhas de estudo</h2>
       <ul class="lista-limpa trilhas">
-      <?php foreach ($revogacoes as $r): ?>
+      <?php foreach ($trilhas as $t): $pct = min(100, $t['horas_validas'] / $t['trilha']['carga_horaria'] * 100); ?>
         <li>
-          <div class="trilhas__topo"><span class="num"><?= data_br($r['data']) ?></span><span class="num"><?= (int) $r['dias'] ?> dia(s)</span></div>
-          <small class="num fraco">Processo <?= e($r['processo']) ?></small>
+          <div class="trilhas__topo">
+            <strong><?= e($t['trilha']['nome']) ?></strong>
+            <span class="num fraco"><?= numero($t['horas_validas']) ?> de <?= (int) $t['trilha']['carga_horaria'] ?>h</span>
+          </div>
+          <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $pct ?>" aria-label="Progresso em <?= e($t['trilha']['nome']) ?>"><i style="width: <?= number_format($pct, 1, '.', '') ?>%"></i></div>
+          <div class="trilhas__acao">
+          <?php if ($t['certificado']): ?>
+            <span class="selo selo--ok"><?= icone('award') ?>Certificado</span>
+            <a class="num" href="<?= url('verificar.php?codigo=' . urlencode($t['certificado']['codigo'])) ?>"><?= e($t['certificado']['codigo']) ?></a>
+          <?php elseif ($t['concluida']): ?>
+            <form method="post"><?= csrf_campo() ?><input type="hidden" name="acao" value="certificar"><input type="hidden" name="trilha" value="<?= (int) $t['trilha']['id'] ?>">
+              <button class="btn btn--acento" type="submit"><?= icone('award') ?>Emitir certificado</button></form>
+          <?php else:
+            $faltam = round((float) $t['trilha']['carga_horaria'] - (float) $t['horas_validas'], 1);
+          ?>
+            <?php if ($faltam > 0 && $faltam <= 12): ?>
+              <span class="trilhas__dica">Faltam <?= numero($faltam) ?>h (<?= (int) ceil($faltam / 4) ?> dia<?= $faltam > 4 ? 's' : '' ?> de estudo) para concluir e liberar o certificado</span>
+            <?php else: ?>
+              <span class="fraco">Certifica: <?= e($t['trilha']['instituicao_nome']) ?></span>
+            <?php endif; ?>
+          <?php endif; ?>
+          </div>
         </li>
       <?php endforeach; ?>
       </ul>
-    <?php endif; ?>
-    <form class="form" method="post">
-      <?= csrf_campo() ?><input type="hidden" name="acao" value="revogar">
-      <label class="campo"><span>Processo (fictício)</span><input name="processo" required placeholder="0000000-00.2026.8.00.0000"></label>
-      <div class="form form--linha">
-        <label class="campo"><span>Data da decisão</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
-        <label class="campo"><span>Dias revogados</span><input type="number" name="dias" required min="1" step="1" value="1"></label>
+    </section>
+
+    <?php bloco_especializacoes(especializacoes_do_preso($pdo, $id)); ?>
+
+    <?php if ($ultimos): ?>
+    <section class="bloco" aria-labelledby="t-ultimos">
+      <h2 id="t-ultimos">Últimos lançamentos</h2>
+      <div class="rolagem">
+        <table class="tabela">
+          <thead><tr><th>Data</th><th>Trilha</th><th class="num">Horas</th></tr></thead>
+          <tbody>
+          <?php foreach ($ultimos as $l): ?>
+            <tr><td class="num"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?></td><td class="num"><?= numero((float) $l['horas']) ?>h</td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
       </div>
-      <small class="fraco">Máximo revogável agora: <?= $maxAgora ?> dia(s).</small>
-      <div><button class="btn btn--alerta" type="submit">Registrar revogação</button></div>
-    </form>
-  </section>
+    </section>
+    <?php endif; ?>
+  </div>
+
+  <div class="prontuario__lateral">
+    <section class="painel" aria-labelledby="t-lancar">
+      <h2 id="t-lancar">Lançar horas de estudo</h2>
+      <form class="form" method="post">
+        <?= csrf_campo() ?><input type="hidden" name="acao" value="lancar">
+        <label class="campo"><span>Trilha</span>
+          <select name="trilha" required>
+            <?php foreach ($trilhas as $t): ?><option value="<?= (int) $t['trilha']['id'] ?>"><?= e($t['trilha']['nome']) ?></option><?php endforeach; ?>
+          </select>
+        </label>
+        <div class="form form--linha">
+          <label class="campo"><span>Data</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
+          <label class="campo"><span>Horas</span><input type="number" name="horas" required min="0.5" max="4" step="0.5" value="4"></label>
+        </div>
+        <p class="nota">Máximo de 4 horas por dia, somando todas as trilhas.</p>
+        <div><button class="btn btn--acento" type="submit">Lançar horas</button></div>
+      </form>
+    </section>
+
+    <section class="bloco" aria-labelledby="t-vitrine">
+      <h2 id="t-vitrine">Vitrine anônima</h2>
+      <p class="fraco">Com a autorização da pessoa, o perfil aparece para empresas apenas com habilidades e horas certificadas. Nome, pena e falta grave nunca aparecem.</p>
+      <form method="post"><?= csrf_campo() ?><input type="hidden" name="acao" value="vitrine">
+        <?php if ($preso['opt_in_vitrine']): ?>
+          <p><span class="selo selo--ok"><?= icone('check') ?>Autorizou o perfil anônimo</span><?= $preso['certificados'] ? '' : ' <span class="nota">Aparece após o primeiro certificado.</span>' ?></p>
+          <input type="hidden" name="sim" value="0"><button class="btn" type="submit">Retirar da vitrine</button>
+        <?php else: ?>
+          <input type="hidden" name="sim" value="1"><button class="btn" type="submit">Registrar autorização da pessoa</button>
+        <?php endif; ?>
+      </form>
+    </section>
+
+    <details class="excecao"<?= $revogacoes ? ' open' : '' ?>>
+      <summary>Falta grave<?= $revogacoes ? ' (' . count($revogacoes) . ')' : '' ?></summary>
+      <div class="excecao__corpo">
+        <p class="fraco">Por decisão judicial, até 1/3 do tempo remido pode ser revogado (LEP, art.&nbsp;127). Este registro nunca aparece para empresas.</p>
+        <?php if ($revogacoes): ?>
+          <ul class="lista-limpa trilhas">
+          <?php foreach ($revogacoes as $r): ?>
+            <li>
+              <div class="trilhas__topo"><span class="num"><?= data_br($r['data']) ?></span><span class="selo selo--alerta num">&minus;<?= (int) $r['dias'] ?> dia(s)</span></div>
+              <p class="nota num">Processo <?= e($r['processo']) ?></p>
+            </li>
+          <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <?php if ($maxAgora > 0): ?>
+          <form class="form" method="post" onsubmit="return confirm('Confirmar o registro de revogação por falta grave (LEP, art. 127)? Esta ação altera o saldo de dias remidos.');">
+            <?= csrf_campo() ?><input type="hidden" name="acao" value="revogar">
+            <label class="campo"><span>Processo (fictício)</span><input name="processo" required placeholder="0000000-00.2026.8.00.0000"></label>
+            <div class="form form--linha">
+              <label class="campo"><span>Data da decisão</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
+              <label class="campo"><span>Dias revogados</span><input type="number" name="dias" required min="1" max="<?= $maxAgora ?>" step="1" value="1"></label>
+            </div>
+            <p class="nota">Máximo revogável agora: <?= $maxAgora ?> dia(s).</p>
+            <div><button class="btn btn--alerta" type="submit">Registrar revogação</button></div>
+          </form>
+        <?php else: ?>
+          <p class="nota">Nenhum dia disponível para revogação no momento (limite de 1/3 já atingido ou sem saldo remido).</p>
+        <?php endif; ?>
+      </div>
+    </details>
+  </div>
 </div>
 <?php layout_fim();

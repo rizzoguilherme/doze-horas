@@ -12,7 +12,7 @@ function test_seed_consistente(): void
     eq(4, $t1['total']['interesses']);
     eq(1, $t1['total']['aceitos']);
     eq(1, (int) $pdo->query('SELECT COUNT(*) FROM revogacoes')->fetchColumn());
-    eq(7, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuários: 4 unidades + 3 empresas');
+    eq(8, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuários: 4 unidades + 3 empresas + 1 dev');
 }
 
 function test_seed_deterministico(): void

@@ -19,7 +19,7 @@ function semear(PDO $pdo): void
 {
     mt_srand(2026);
     $pdo->beginTransaction();
-    foreach (['interesses', 'revogacoes', 'certificados', 'lancamentos', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes'] as $t) {
+    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes'] as $t) {
         $pdo->exec("DELETE FROM $t");
     }
 
@@ -41,6 +41,59 @@ function semear(PDO $pdo): void
     ];
     $st = $pdo->prepare('INSERT INTO trilhas (id, nome, habilidade, carga_horaria, responsavel, conteudo, instituicao_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
     foreach ($trilhas as $t) $st->execute($t);
+    $st->execute([4, 'Clube de leitura e resenha', 'Leitura e escrita', 48, 'Mediador(a) de leitura Fictício(a)', 'Uma obra por mês, roda de conversa e resenha escrita avaliada por comissão (Res. CNJ 391/2021).', 2]);
+    $cursosEspecializacao = [
+        [5, 'NR-10: segurança em eletricidade', 'Elétrica', 40, 'Educador(a) Fictício(a)', 'Riscos elétricos, bloqueio e etiquetagem, EPI e primeiros socorros.', 1],
+        [6, 'Energia solar fotovoltaica', 'Elétrica', 80, 'Educador(a) Fictício(a)', 'Dimensionamento, montagem de painéis, inversores e manutenção.', 1],
+        [7, 'Boas práticas na manipulação de alimentos', 'Alimentação segura', 20, 'Educador(a) Fictício(a)', 'Higiene, contaminação cruzada, armazenamento e a RDC 216 da Anvisa.', 2],
+        [8, 'Confeitaria básica', 'Confeitaria', 60, 'Educador(a) Fictício(a)', 'Massas doces, recheios, coberturas e custo de produção.', 2],
+        [9, 'Informática básica', 'Informática', 40, 'Educador(a) Fictício(a)', 'Teclado, arquivos, editor de texto, planilha e segurança digital.', 1],
+        [10, 'Banco de dados introdutório', 'Banco de dados', 60, 'Educador(a) Fictício(a)', 'Modelagem, SQL básico e um cadastro simples ligado a um site.', 1],
+    ];
+    foreach ($cursosEspecializacao as $t) $st->execute($t);
+
+    // Especializações: vários cursos de uma área, na ordem em que se recomenda fazer.
+    $pdo->exec("INSERT INTO especializacoes (id, nome, area, descricao) VALUES
+        (1, 'Eletricista instalador', 'Elétrica', 'Da segurança (NR-10) à instalação predial e à energia solar: o percurso que as construtoras pedem.'),
+        (2, 'Padeiro e confeiteiro', 'Gastronomia', 'Boas práticas, panificação e confeitaria: prepara para padarias e cozinhas industriais.'),
+        (3, 'Desenvolvimento web', 'Tecnologia', 'Do computador ao primeiro site com banco de dados: base para estágio e trabalho remoto.')");
+    $pdo->exec('INSERT INTO especializacao_trilhas (especializacao_id, trilha_id, ordem) VALUES
+        (1, 5, 1), (1, 1, 2), (1, 6, 3), (2, 7, 1), (2, 2, 2), (2, 8, 3), (3, 9, 1), (3, 3, 2), (3, 10, 3)');
+
+    // Cursos oferecidos em cada unidade: modalidade, agenda e como a aula acontece.
+    $ofertas = [
+        [1, 1, 'presencial', 'Seg, Qua e Sex', '08:00 às 12:00', 'Oficina do bloco B', 16, 'Aula prática em bancada com quadros de distribuição desligados; o educador confere cada montagem e registra a frequência no fim do turno.'],
+        [1, 2, 'presencial', 'Ter e Qui', '07:00 às 11:00', 'Cozinha-escola', 12, 'Turmas pequenas na cozinha-escola; o pão produzido abastece o refeitório da unidade.'],
+        [1, 3, 'hibrido', 'Seg a Sex', '14:00 às 17:00', 'Laboratório de informática (sem internet)', 20, 'Videoaulas gravadas em computadores sem acesso à internet; um monitor tira dúvidas e corrige os exercícios offline.'],
+        [1, 4, 'leitura', 'Livre, com roda às sextas', '15:00 às 16:00', 'Biblioteca', 30, 'A pessoa retira o livro na biblioteca, lê em até 30 dias e entrega uma resenha à mão; a comissão avalia e valida.'],
+        [2, 1, 'presencial', 'Seg a Qui', '13:00 às 17:00', 'Galpão de cursos', 14, 'Aulas práticas com kits de instalação; avaliação final montando um circuito residencial completo.'],
+        [2, 2, 'presencial', 'Seg, Qua e Sex', '06:00 às 10:00', 'Padaria da unidade', 10, 'Produção real da padaria interna, em escala com a equipe da cozinha.'],
+        [2, 3, 'ead', 'Ter e Qui', '08:00 às 12:00', 'Sala de EAD', 18, 'Plataforma educacional offline com trilhas de exercícios; tutor remoto responde dúvidas por mensagem uma vez por semana.'],
+        [2, 4, 'leitura', 'Livre', 'Na cela, com entrega mensal', 'Biblioteca itinerante', 40, 'O carrinho da biblioteca passa nas galerias a cada 15 dias; a resenha é entregue ao pedagogo.'],
+        [3, 1, 'presencial', 'Ter e Qui', '08:00 às 12:00', 'Oficina', 12, 'Teoria em sala e prática supervisionada na manutenção da própria unidade.'],
+        [3, 2, 'presencial', 'Seg e Qua', '07:00 às 11:00', 'Cozinha-escola', 10, 'Panificação regional: tapioca, pão de milho e massas básicas.'],
+        [3, 3, 'ead', 'Seg, Qua e Sex', '14:00 às 17:00', 'Sala de EAD', 15, 'Videoaulas e lista de exercícios impressa; correção pelo instituto parceiro a cada 15 dias.'],
+        [4, 1, 'presencial', 'Seg a Sex', '08:00 às 11:00', 'Oficina do pavilhão 2', 16, 'Prática em painéis didáticos; NR-10 básica no início do curso.'],
+        [4, 2, 'presencial', 'Ter, Qui e Sáb', '06:00 às 10:00', 'Cozinha-escola', 12, 'Aulas com produção para o café da manhã da unidade.'],
+        [4, 3, 'hibrido', 'Ter e Qui', '13:00 às 17:00', 'Laboratório', 16, 'Projeto final: um site de portfólio feito offline, apresentado à banca do instituto.'],
+        [4, 4, 'leitura', 'Livre, com roda quinzenal', '10:00 às 11:00', 'Biblioteca', 25, 'Roda de leitura quinzenal com mediadora voluntária e resenha avaliada por comissão.'],
+        [1, 5, 'presencial', 'Seg e Qua', '13:00 às 17:00', 'Oficina do bloco B', 16, 'Primeiro módulo da especialização em elétrica; ninguém vai para a bancada energizada sem ele.'],
+        [1, 6, 'presencial', 'Ter e Qui', '13:00 às 17:00', 'Telhado-escola do bloco B', 12, 'Montagem real de painéis no telhado-escola; a energia gerada abastece a oficina.'],
+        [1, 7, 'ead', 'Sex', '08:00 às 12:00', 'Sala de EAD', 20, 'Videoaulas curtas e prova prática na cozinha-escola; abre a especialização em gastronomia.'],
+        [1, 8, 'presencial', 'Sáb', '07:00 às 11:00', 'Cozinha-escola', 10, 'Produção de bolos e doces para os dias de visita das famílias.'],
+        [1, 9, 'presencial', 'Seg a Qui', '08:00 às 10:00', 'Laboratório de informática (sem internet)', 20, 'Turmas de iniciantes; monitor ao lado de cada dupla de computadores.'],
+        [1, 10, 'hibrido', 'Sex', '14:00 às 17:00', 'Laboratório de informática (sem internet)', 16, 'Projeto final ligado ao site da trilha de programação: um cadastro que funciona.'],
+        [2, 5, 'presencial', 'Sex', '08:00 às 12:00', 'Galpão de cursos', 14, 'Teoria e simulações de bloqueio; pré-requisito para a bancada.'],
+        [2, 7, 'presencial', 'Sáb', '06:00 às 10:00', 'Padaria da unidade', 10, 'Aplicado na própria padaria interna, com checklist diário.'],
+        [2, 9, 'ead', 'Seg e Qua', '14:00 às 16:00', 'Sala de EAD', 18, 'Plataforma offline com exercícios guiados.'],
+        [3, 7, 'presencial', 'Sex', '07:00 às 11:00', 'Cozinha-escola', 10, 'Aula prática curta antes das turmas de panificação.'],
+        [3, 9, 'ead', 'Ter e Qui', '08:00 às 10:00', 'Sala de EAD', 15, 'Apostila impressa e computador compartilhado em rodízio.'],
+        [4, 5, 'presencial', 'Sáb', '08:00 às 12:00', 'Oficina do pavilhão 2', 16, 'Módulo de segurança antes dos painéis didáticos.'],
+        [4, 8, 'presencial', 'Qua', '06:00 às 10:00', 'Cozinha-escola', 12, 'Confeitaria para o café da manhã de domingo.'],
+        [4, 10, 'hibrido', 'Qua e Sex', '13:00 às 17:00', 'Laboratório', 16, 'Continua o portfólio da programação com dados de verdade (fictícios).'],
+    ];
+    $st = $pdo->prepare('INSERT INTO ofertas (unidade_id, trilha_id, modalidade, dias, horario, local, vagas, como_funciona) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach ($ofertas as $o) $st->execute($o);
 
     $empresas = [
         [1, 'Construtora Fictícia Aurora', 'Construção civil'],
@@ -50,9 +103,18 @@ function semear(PDO $pdo): void
     $st = $pdo->prepare('INSERT INTO empresas (id, nome, setor) VALUES (?, ?, ?)');
     foreach ($empresas as $e) $st->execute($e);
 
-    $st = $pdo->prepare('INSERT INTO usuarios (papel, nome, unidade_id, empresa_id) VALUES (?, ?, ?, ?)');
-    foreach ($unidades as $u) $st->execute(['unidade', 'Equipe da ' . $u[1], $u[0], null]);
-    foreach ($empresas as $e) $st->execute(['empresa', 'RH da ' . $e[1], null, $e[0]]);
+    $senhaDemo = password_hash('demo123', PASSWORD_DEFAULT);
+    $emailsUnidade = ['alfa@dozehoras.demo', 'beta@dozehoras.demo', 'gama@dozehoras.demo', 'omega@dozehoras.demo'];
+    $emailsEmpresa = ['aurora@dozehoras.demo', 'trigobom@dozehoras.demo', 'techponte@dozehoras.demo'];
+
+    $st = $pdo->prepare('INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id) VALUES (?, ?, ?, ?, ?, ?)');
+    foreach ($unidades as $i => $u) {
+        $st->execute(['unidade', 'Equipe da ' . $u[1], $emailsUnidade[$i], $senhaDemo, $u[0], null]);
+    }
+    foreach ($empresas as $i => $e) {
+        $st->execute(['empresa', 'RH da ' . $e[1], $emailsEmpresa[$i], $senhaDemo, null, $e[0]]);
+    }
+    $st->execute(['dev', 'Equipe Dev / IAM', 'dev@dozehoras.demo', $senhaDemo, null, null]);
 
     $nomes = [
         'Anselmo Vidal Tavares', 'Benício Prado Lustosa', 'Caetano Brum Ferraz', 'Dorival Ancião Prates',
@@ -111,6 +173,16 @@ function semear(PDO $pdo): void
     $pdo->exec("INSERT INTO revogacoes (preso_id, processo, data, dias, criado_em)
         VALUES (1, '0000001-11.2026.8.19.0000 (FICTÍCIO)', '2026-12-10', 2, '2026-12-10')");
 
+    // Preso 1 (Alfa, elétrica certificada) completa a especialização: NR-10 (40h) e solar (80h) depois da elétrica.
+    $dia = new DateTimeImmutable((string) $pdo->query('SELECT MAX(data) FROM lancamentos WHERE preso_id = 1')->fetchColumn());
+    foreach ([[5, 10, 40], [6, 20, 80]] as [$trilha, $n, $horas]) {
+        for ($k = 0; $k < $n; $k++) {
+            $dia = $dia->modify('+1 day');
+            $insLanc->execute([1, $trilha, $dia->format('Y-m-d'), 4.0, $dia->format('Y-m-d')]);
+        }
+        $insCert->execute([1, $trilha, codigo_seed('DH', 2), $dia->format('Y-m-d'), $horas]);
+    }
+
     // Interesses: presos 1, 5, 9 e 13 estão na vitrine (posição 0 com opt-in); 2 e 6 também.
     $pdo->exec("INSERT INTO interesses (empresa_id, preso_id, status, criado_em, respondido_em) VALUES
         (1, 1, 'aceito', '2026-12-11', '2026-12-12'),
@@ -118,11 +190,20 @@ function semear(PDO $pdo): void
         (1, 9, 'pendente', '2026-12-14', NULL),
         (2, 2, 'pendente', '2026-12-15', NULL)");
 
+    $pdo->exec("INSERT INTO auditoria (criado_em, usuario_email, papel, acao, entidade, detalhes) VALUES
+        ('2026-12-10 14:22:00', 'alfa@dozehoras.demo', 'unidade', 'falta_grave.registrar', 'preso#1', '2 dia(s) revogado(s) · Processo 0000001-11.2026.8.19.0000 (FICTÍCIO)'),
+        ('2026-12-11 09:40:00', 'aurora@dozehoras.demo', 'empresa', 'interesse.manifestar', 'P-36EW', 'Construtora Fictícia Aurora manifestou interesse'),
+        ('2026-12-12 16:05:00', 'alfa@dozehoras.demo', 'unidade', 'interesse.responder', 'P-36EW', 'Contato autorizado pela pessoa'),
+        ('2026-12-15 11:18:00', 'trigobom@dozehoras.demo', 'empresa', 'interesse.manifestar', 'P-D9NC', 'Padaria Fictícia Trigo Bom manifestou interesse')");
+
     $pdo->commit();
 }
 
 function restaurar_demo(PDO $pdo): void
 {
+    foreach (['especializacao_trilhas', 'especializacoes', 'ofertas', 'auditoria', 'interesses', 'revogacoes', 'certificados', 'lancamentos', 'presos', 'usuarios', 'trilhas', 'empresas', 'unidades', 'instituicoes'] as $t) {
+        $pdo->exec("DROP TABLE IF EXISTS $t");
+    }
     migrar($pdo);
     semear($pdo);
 }

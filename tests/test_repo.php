@@ -211,3 +211,147 @@ function test_em_formacao_aparece_sem_certificar(): void
     $p = perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA');
     eq([['trilha_nome' => 'Programação web básica', 'horas' => 4.0, 'carga' => 160]], $p['em_formacao']);
 }
+
+function test_cadastrar_preso(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lanca(fn() => cadastrar_preso($pdo, $c['unidadeA'], 'AB'), DomainException::class);
+    $novo = cadastrar_preso($pdo, $c['unidadeA'], 'Severino Fictício Costa', true);
+    eq(true, (bool) preg_match('/^P-[A-Z0-9]{4}$/', $novo['codigo_perfil']), 'código P-XXXX');
+    $p = preso_da_unidade($pdo, $c['unidadeA'], $novo['id']);
+    eq('Severino Fictício Costa', $p['nome_ficticio']);
+    eq(true, $p['opt_in_vitrine']);
+    eq(null, preso_da_unidade($pdo, $c['unidadeB'], $novo['id']), 'isolado por unidade');
+}
+
+function test_iam_criar_autenticar_e_trocar_papel(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lanca(fn() => criar_usuario_iam($pdo, 'Dev', 'invalido', 'segredo1', 'dev', null, null), DomainException::class);
+    lanca(fn() => criar_usuario_iam($pdo, 'Sem Unidade', 'u@dozehoras.demo', 'segredo1', 'unidade', null, null), DomainException::class);
+
+    $id = criar_usuario_iam($pdo, 'Operador Novo', 'novo@dozehoras.demo', 'senha123', 'unidade', $c['unidadeA'], null);
+    lanca(fn() => autenticar('novo@dozehoras.demo', 'errada', $pdo), DomainException::class);
+    autenticar('novo@dozehoras.demo', 'senha123', $pdo);
+    eq('unidade', papel());
+    eq($c['unidadeA'], unidade_id());
+    eq(null, empresa_id());
+
+    atualizar_papel_usuario($pdo, $id, 'empresa', null, $c['empresa']);
+    autenticar('novo@dozehoras.demo', 'senha123', $pdo);
+    eq('empresa', papel());
+    eq($c['empresa'], empresa_id());
+    eq(null, unidade_id());
+
+    atualizar_papel_usuario($pdo, $id, 'dev', null, null);
+    autenticar('novo@dozehoras.demo', 'senha123', $pdo);
+    eq('dev', papel());
+    eq(true, pode('iam.alterar_papel'));
+    eq(false, pode('horas.lancar'));
+    sair();
+}
+
+function test_auditoria_e_extrato_vep(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 4); // 16h = 1 dia + 4h residual
+    $ev = listar_auditoria($pdo, 10);
+    eq(4, count($ev), '4 lançamentos auditados');
+    eq('horas.lancar', $ev[0]['acao']);
+
+    $ex = extrato_vep($pdo, $c['unidadeA'], $c['presoA']);
+    eq(16.0, $ex['preso']['horas_validas']);
+    eq(4.0, $ex['residuo_horas']);
+    eq(8.0, $ex['faltam_proximo_dia']);
+    eq(true, str_starts_with($ex['codigo_extrato'], 'EXT-'));
+    eq(null, extrato_vep($pdo, $c['unidadeB'], $c['presoA']), 'isolamento por unidade no extrato');
+}
+
+function test_qr_code_svg_valido(): void
+{
+    $url = 'https://guilhermerizzo1796816728241.0541582.meusitehostgator.com.br/verificar.php?codigo=DH-H282-5TDS';
+    $m = qr_matriz($url);
+    $n = count($m);
+    eq(true, $n >= 33 && ($n - 17) % 4 === 0, 'dimensão válida de QR ISO');
+    // Verifica finder pattern no canto superior esquerdo (7x7)
+    eq(true, $m[0][0] && $m[0][6] && $m[6][0] && $m[3][3] && !$m[1][1], 'finder pattern intacto');
+    $svg = qr_svg($url);
+    eq(true, str_contains($svg, '<svg') && str_contains($svg, 'viewBox='), 'SVG gerado');
+}
+
+function test_relatorio_mensal_separa_mes_e_unidade(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3); // 01 a 03/11, 4h cada = 12h = 1 dia
+    lancar_horas($pdo, $c['unidadeB'], $c['presoB'], $c['trilha'], '2026-11-05', 4, HOJE);
+    $r = relatorio_mensal($pdo, $c['unidadeA'], '2026-11');
+    eq(1, count($r['linhas']), 'só pessoas da unidade');
+    eq(12.0, $r['linhas'][0]['horas_mes'], 'horas no mês');
+    eq(1, $r['linhas'][0]['dias_mes'], 'dias no mês');
+    eq(1, $r['totais']['dias_mes'], 'total de dias');
+    $dez = relatorio_mensal($pdo, $c['unidadeA'], '2026-12');
+    eq(0.0, $dez['linhas'][0]['horas_mes'], 'nada lançado em dezembro');
+    eq(1, $dez['linhas'][0]['dias_saldo'], 'saldo acumulado continua');
+    eq(false, $r['codigo'] === $dez['codigo'], 'hash muda com o mês');
+    lanca(fn() => relatorio_mensal($pdo, $c['unidadeA'], '2026-13'), DomainException::class);
+}
+
+function test_api_verificar_responde_sem_dados_pessoais(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    $codigo = emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    eq(400, resposta_verificacao($pdo, 'xyz')[0], 'formato inválido');
+    eq(404, resposta_verificacao($pdo, 'DH-ZZZZ-ZZZZ')[0], 'não existe');
+    [$status, $corpo] = resposta_verificacao($pdo, strtolower($codigo));
+    eq(200, $status);
+    eq(true, $corpo['valido']);
+    eq(12, $corpo['certificado']['horas']);
+    eq(false, str_contains(json_encode($corpo), 'Joaquim'), 'sem nome');
+    eq(false, str_contains(json_encode($corpo), 'P-AAAA'), 'sem código de perfil');
+}
+
+function test_ofertas_de_curso_por_unidade(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    criar_oferta($pdo, $c['unidadeA'], $c['trilha'], 'presencial', 'Seg, Qua e Sex', '08:00-12:00', 'Sala 2', 20, 'Aulas práticas com bancada.');
+    lanca(fn() => criar_oferta($pdo, $c['unidadeA'], $c['trilha'], 'ead', 'Ter', '14:00', 'Sala 1', 10, 'x'), DomainException::class);
+    lanca(fn() => criar_oferta($pdo, $c['unidadeB'], $c['trilha'], 'teleporte', 'Ter', '14:00', 'Sala 1', 10, 'x'), DomainException::class);
+    lancar_dias($pdo, $c, 1);
+    $rj = cursos_oferecidos($pdo, 'RJ');
+    eq(1, count($rj));
+    eq('Sala 2', $rj[0]['local']);
+    eq(1, $rj[0]['estudantes'], 'quem já tem horas na trilha');
+    eq(0, count(cursos_oferecidos($pdo, 'MG')));
+    $t = criar_trilha($pdo, 'Leitura dirigida', 'Leitura', 48, 'Mediador(a)', 'Resenha de obras.', 1);
+    eq(true, $t > 1, 'nova trilha');
+}
+
+function test_especializacao_conclui_com_todos_os_cursos(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $nr10 = criar_trilha($pdo, 'NR-10 e segurança', 'Elétrica', 12, 'Educador(a)', 'Segurança em eletricidade.', 1);
+    lanca(fn() => criar_especializacao($pdo, 'Só um curso', 'Elétrica', '', [$nr10]), DomainException::class);
+    lanca(fn() => criar_especializacao($pdo, 'Curso fantasma', 'Elétrica', '', [$nr10, 999]), DomainException::class);
+    criar_especializacao($pdo, 'Eletricista instalador', 'Elétrica', 'Do quadro à NR-10.', [$c['trilha'], $nr10]);
+    eq(['Elétrica predial', 'NR-10 e segurança'], array_column(especializacoes($pdo)[0]['trilhas'], 'nome'), 'ordem dos cursos');
+    eq(24, especializacoes($pdo)[0]['carga_total']);
+
+    eq([], especializacoes_do_preso($pdo, $c['presoA']), 'sem horas, nada a mostrar');
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    $e = especializacoes_do_preso($pdo, $c['presoA'])[0];
+    eq([1, 2, false], [$e['concluidas'], $e['total'], $e['completa']]);
+
+    for ($d = 10; $d <= 12; $d++) lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $nr10, "2026-11-$d", 4, HOJE);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $nr10, HOJE);
+    eq(true, especializacoes_do_preso($pdo, $c['presoA'])[0]['completa'], 'todos os certificados, especialização concluída');
+    eq([], especializacoes_do_preso($pdo, $c['presoB']));
+}

@@ -19,8 +19,10 @@ CREATE TABLE IF NOT EXISTS empresas (
 
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY,
-    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa')),
+    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'dev')),
     nome TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    senha_hash TEXT NOT NULL,
     unidade_id INTEGER NULL REFERENCES unidades(id) ON DELETE CASCADE,
     empresa_id INTEGER NULL REFERENCES empresas(id) ON DELETE CASCADE
 );
@@ -79,4 +81,41 @@ CREATE TABLE IF NOT EXISTS interesses (
     criado_em TEXT NOT NULL,
     respondido_em TEXT NULL,
     UNIQUE (empresa_id, preso_id)
+);
+
+CREATE TABLE IF NOT EXISTS auditoria (
+    id INTEGER PRIMARY KEY,
+    criado_em TEXT NOT NULL,
+    usuario_email TEXT NOT NULL,
+    papel TEXT NOT NULL,
+    acao TEXT NOT NULL,
+    entidade TEXT NOT NULL,
+    detalhes TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ofertas (
+    id INTEGER PRIMARY KEY,
+    unidade_id INTEGER NOT NULL REFERENCES unidades(id) ON DELETE CASCADE,
+    trilha_id INTEGER NOT NULL REFERENCES trilhas(id),
+    modalidade TEXT NOT NULL CHECK (modalidade IN ('presencial', 'ead', 'leitura', 'hibrido')),
+    dias TEXT NOT NULL,
+    horario TEXT NOT NULL,
+    local TEXT NOT NULL,
+    vagas INTEGER NOT NULL,
+    como_funciona TEXT NOT NULL,
+    UNIQUE (unidade_id, trilha_id)
+);
+
+CREATE TABLE IF NOT EXISTS especializacoes (
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL,
+    area TEXT NOT NULL,
+    descricao TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS especializacao_trilhas (
+    especializacao_id INTEGER NOT NULL REFERENCES especializacoes(id) ON DELETE CASCADE,
+    trilha_id INTEGER NOT NULL REFERENCES trilhas(id),
+    ordem INTEGER NOT NULL,
+    PRIMARY KEY (especializacao_id, trilha_id)
 );

@@ -56,26 +56,27 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 - **PHP 8.4 puro com SQLite via PDO.** A entrega precisava rodar na HostGator, em hospedagem compartilhada. PHP roda nativo lá, sem build e sem servidor de aplicação; SQLite é um arquivo, guardado fora da pasta pública.
 - **Por que não um site só no navegador.** Um certificado emitido num navegador não poderia ser verificado em outro.
-- **Interface.** HTML, CSS e JavaScript sem framework, com um design system próprio: tema escuro de documentário, um único acento magenta, grotesca nos títulos, serifa no texto e números em fonte mono.
-- **Animações e ícones.** Motion anima o mapa e a vitrine (B8); Lucide fornece os ícones (B9).
-- **Mapa.** Gerado a partir da malha territorial pública do IBGE (B7).
-- **Desenvolvimento.** Feito com o Claude Code como assistente de programação; as regras e decisões foram revisadas por mim.
+- **Interface.** HTML, CSS e JavaScript nativos sem framework, com um design system próprio (almanaque editorial cívico claro em papel mineral, acento único Verde-Mata, menu fixo Liquid Glass, grotesca na interface, serifa editorial nos títulos de destaque e na certidão, e números em fonte mono).
+- **Animações, QR Code e ícones.** Animações nativas em CSS/JS (`mapa.js` e `motion.js`, respeitando `prefers-reduced-motion`); QR Code SVG gerado em PHP puro (`app/qr.php`) sem dependências externas; Lucide fornece os ícones utilitários (B8) e o símbolo próprio Livro-Ponte identifica a marca.
+- **Mapa.** Gerado a partir da malha territorial pública do IBGE (B7), com siglas diretas, clique/toque e vínculo com a tabela de estados.
+- **Segurança e governança.** Login único por e-mail/senha (`password_hash`/`password_verify`) com IAM baseado em papéis (`unidade`, `empresa`, `dev`), trilha de auditoria imutável no banco e extrato imprimível para a VEP com código de integridade (`EXT-XXXXXXXX`).
+- **Desenvolvimento.** Feito com Claude Code e Gemini como assistentes de programação e revisão de design; todas as regras, decisões e aprovações foram conduzidas por mim.
 
 **Dados.** Todas as pessoas, unidades, empresas, instituições, processos e números são **fictícios**, criados por um script determinístico (`app/seed.php`):
 
 - 4 unidades em RJ, MG, RN e BA;
-- 16 pessoas com nomes inventados;
+- 16 pessoas com nomes inventados (além da possibilidade de cadastrar novas pessoas pela interface da unidade);
 - 3 trilhas (elétrica predial, panificação, programação web básica);
-- 3 empresas e 437 lançamentos que respeitam o teto diário.
+- 3 empresas, 8 contas IAM de demonstração (4 unidades, 3 empresas e 1 dev) e lançamentos que respeitam o teto diário.
 
 A interface marca tudo como "Dados fictícios". Os contatos usam o domínio reservado `exemplo.invalid`. Só a malha do mapa (IBGE) e as regras legais são reais.
 
-**O que funciona.** O percurso completo está no ar na HostGator, com 27 testes automatizados das regras (teto diário, 12h = 1 dia, limite de 1/3, isolamento entre unidades, anonimato da vitrine, certificados, seed). O avaliador pode restaurar os dados de demonstração a qualquer momento.
+**O que funciona.** O percurso completo está funcional com **34 testes automatizados** das regras (teto diário, 12h = 1 dia, limite de 1/3, isolamento entre unidades, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
 
 **Limitações.**
 
-- O login é de demonstração, sem senha.
-- Não há integração com o SEEU (Sistema Eletrônico de Execução Unificado).
+- As contas de demonstração usam senha padrão fictícia (`demo123`) e botões de acesso rápido para facilitar a avaliação; em produção, o IAM integraria com Gov.br / SSO da secretaria estadual.
+- Não há integração direta com o SEEU (Sistema Eletrônico de Execução Unificado); o sistema gera o extrato pronto para anexar ao pedido.
 - As trilhas vêm do seed, sem tela de cadastro.
 - O acréscimo de 1/3 do art. 126, §5º, não foi aplicado, porque vale para a conclusão do ensino fundamental, médio ou superior, e não para cursos de habilidade (B1).
 
@@ -182,16 +183,7 @@ Qualquer um confere o certificado pelo código, sem expor a identidade.
 - **Informação utilizada:** contornos das 27 UFs, convertidos em SVG por `tools/gerar_mapa.php`.
 - **Onde foi utilizada:** mapa da página inicial; pergunta 3.
 
-### B8 — Motion (biblioteca de animação para JavaScript)
-
-- **Autor ou instituição:** Motion Division
-- **Publicação:** versão 15.0.3, distribuída pelo npm e pelo CDN jsDelivr
-- **Link ou identificação da fonte:** https://motion.dev
-- **Data de acesso:** 20/12/2026
-- **Informação utilizada:** funções `animate` e `stagger` para as animações do mapa e da vitrine.
-- **Onde foi utilizada:** `public/assets/js/mapa.js` e `vitrine.js`; pergunta 3.
-
-### B9 — Lucide (biblioteca de ícones)
+### B8 — Lucide (biblioteca de ícones)
 
 - **Autor ou instituição:** Lucide Contributors, licença ISC
 - **Publicação:** versão 0.469.0 (pacote `lucide-static`)

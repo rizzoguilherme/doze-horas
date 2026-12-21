@@ -28,7 +28,7 @@ layout_inicio('Interesses de empresas', 'unidade/interesses.php');
 <?php if (!$pendentes): ?>
   <section class="vazio"><p>Nenhum interesse aguardando resposta. Quando uma empresa se interessar por um perfil da vitrine, ele aparece aqui.</p></section>
 <?php else: ?>
-<section class="cartao">
+<section class="bloco">
   <div class="rolagem">
   <table class="tabela">
     <thead><tr><th>Empresa</th><th>Setor</th><th>Pessoa</th><th>Perfil</th><th>Desde</th><th>Resposta da pessoa</th></tr></thead>

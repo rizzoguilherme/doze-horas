@@ -5,66 +5,119 @@ $pdo = app_db();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
-        entrar_como((int) ($_POST['usuario'] ?? 0), $pdo);
+        if (($_POST['acao'] ?? 'login') === 'demo') {
+            entrar_como((int) ($_POST['usuario'] ?? 0), $pdo);
+        } else {
+            autenticar((string) ($_POST['email'] ?? ''), (string) ($_POST['senha'] ?? ''), $pdo);
+        }
     } catch (DomainException $e) {
         flash($e->getMessage(), 'erro');
         redirecionar('entrar.php');
     }
-    redirecionar(papel() === 'unidade' ? 'unidade/index.php' : 'empresa/index.php');
+    redirecionar(destino_inicial(papel()));
 }
 
-$unidades = linhas($pdo, "SELECT us.id, un.nome, un.uf FROM usuarios us JOIN unidades un ON un.id = us.unidade_id WHERE us.papel = 'unidade' ORDER BY un.uf");
-$empresas = linhas($pdo, "SELECT us.id, em.nome, em.setor FROM usuarios us JOIN empresas em ON em.id = us.empresa_id WHERE us.papel = 'empresa' ORDER BY em.nome");
+$usuarios = listar_usuarios_iam($pdo);
+$porPapel = ['unidade' => [], 'empresa' => [], 'dev' => []];
+foreach ($usuarios as $u) {
+    $porPapel[$u['papel']][] = $u;
+}
 
 layout_inicio('Entrar');
 ?>
 <div class="cabeca">
   <div>
-    <h1>Entrar na demonstração</h1>
-    <p>Escolha um papel. Não há senha: as contas são de demonstração, com dados fictícios.</p>
+    <h1>Entrar no Doze Horas</h1>
+    <p>Acesso único controlado por papel (IAM): a conta define automaticamente se o acesso abre o painel de unidade prisional, a vitrine de empresas ou o painel de desenvolvedores.</p>
   </div>
 </div>
 
-<div class="grade-2">
-  <section class="cartao" aria-labelledby="t-unidade">
-    <h2 id="t-unidade"><?= icone('building-2') ?> Unidade prisional</h2>
-    <p class="fraco">Lança horas de estudo, acompanha a remição, emite certificados, registra falta grave e responde aos interesses das empresas com o consentimento da pessoa.</p>
+<div class="entrar-layout">
+  <section class="painel" aria-labelledby="t-login">
+    <h2 id="t-login">Acesso com e-mail e senha</h2>
     <form class="form" method="post">
-      <?= csrf_campo() ?>
-      <label class="campo"><span>Unidade</span>
-        <select name="usuario">
-          <?php foreach ($unidades as $u): ?>
-            <option value="<?= (int) $u['id'] ?>"><?= e($u['nome']) ?> (<?= e($u['uf']) ?>)</option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <div><button class="btn btn--acento" type="submit">Entrar como unidade</button></div>
+      <?= csrf_campo() ?><input type="hidden" name="acao" value="login">
+      <label class="campo"><span>E-mail</span><input type="email" name="email" required autocomplete="username" placeholder="alfa@dozehoras.demo"></label>
+      <label class="campo"><span>Senha</span><input type="password" name="senha" required autocomplete="current-password" placeholder="demo123"></label>
+      <p class="nota">Senha padrão das contas fictícias de demonstração: <span class="num">demo123</span>.</p>
+      <div><button class="btn btn--acento" type="submit">Entrar</button></div>
     </form>
+
+    <div class="roteiro" aria-labelledby="t-roteiro">
+      <h3 id="t-roteiro">Roteiro de teste em 60 segundos</h3>
+      <ol>
+        <li>Entre na <strong>Unidade Alfa (RJ)</strong> e abra <strong>Dorival Ancião Prates</strong> (faltam só 4h em Programação).</li>
+        <li>Lance <strong>4h</strong> hoje, clique em <strong>Emitir certificado</strong> e confira o QR Code ou o <strong>Extrato para VEP</strong>.</li>
+        <li>Entre na <strong>Construtora Aurora</strong> e veja a nova habilidade na vitrine anônima (<span class="num">P-DFUV</span>).</li>
+      </ol>
+    </div>
   </section>
 
-  <section class="cartao" aria-labelledby="t-empresa">
-    <h2 id="t-empresa"><?= icone('briefcase') ?> Empresa parceira</h2>
-    <p class="fraco">Vê perfis anônimos com horas certificadas e manifesta interesse. O nome só aparece se a pessoa aceitar o contato.</p>
-    <form class="form" method="post">
-      <?= csrf_campo() ?>
-      <label class="campo"><span>Empresa</span>
-        <select name="usuario">
-          <?php foreach ($empresas as $e): ?>
-            <option value="<?= (int) $e['id'] ?>"><?= e($e['nome']) ?> (<?= e($e['setor']) ?>)</option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-      <div><button class="btn btn--acento" type="submit">Entrar como empresa</button></div>
-    </form>
+  <section class="acessos-demo" aria-labelledby="t-demo">
+    <div>
+      <h2 id="t-demo">Acesso rápido de demonstração</h2>
+      <p class="nota">Para avaliar o protótipo em um clique, escolha qualquer conta fictícia abaixo.</p>
+    </div>
+
+    <div class="acessos-grupo">
+      <h3>Unidades prisionais (cadastrar pessoas, lançar horas, certificar)</h3>
+      <ul class="acessos-lista">
+      <?php foreach ($porPapel['unidade'] as $u): ?>
+        <li>
+          <div class="acesso-row">
+            <div class="acesso-row__info">
+              <strong><?= e($u['unidade_nome']) ?> (<?= e($u['unidade_uf']) ?>)</strong>
+              <span class="num"><?= e($u['email']) ?></span>
+            </div>
+            <form method="post">
+              <?= csrf_campo() ?><input type="hidden" name="acao" value="demo"><input type="hidden" name="usuario" value="<?= (int) $u['id'] ?>">
+              <button class="btn btn--quieto" type="submit">Entrar</button>
+            </form>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <div class="acessos-grupo">
+      <h3>Empresas parceiras (vitrine anônima e manifestação de interesse)</h3>
+      <ul class="acessos-lista">
+      <?php foreach ($porPapel['empresa'] as $u): ?>
+        <li>
+          <div class="acesso-row">
+            <div class="acesso-row__info">
+              <strong><?= e($u['empresa_nome']) ?> · <?= e($u['empresa_setor']) ?></strong>
+              <span class="num"><?= e($u['email']) ?></span>
+            </div>
+            <form method="post">
+              <?= csrf_campo() ?><input type="hidden" name="acao" value="demo"><input type="hidden" name="usuario" value="<?= (int) $u['id'] ?>">
+              <button class="btn btn--quieto" type="submit">Entrar</button>
+            </form>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <div class="acessos-grupo">
+      <h3>Desenvolvedores &amp; IAM (gerenciar papéis, acessos e ambiente)</h3>
+      <ul class="acessos-lista">
+      <?php foreach ($porPapel['dev'] as $u): ?>
+        <li>
+          <div class="acesso-row">
+            <div class="acesso-row__info">
+              <strong><?= e($u['nome']) ?></strong>
+              <span class="num"><?= e($u['email']) ?></span>
+            </div>
+            <form method="post">
+              <?= csrf_campo() ?><input type="hidden" name="acao" value="demo"><input type="hidden" name="usuario" value="<?= (int) $u['id'] ?>">
+              <button class="btn" type="submit">Abrir painel Dev</button>
+            </form>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </div>
   </section>
 </div>
-
-<section class="cartao" aria-labelledby="t-restaurar">
-  <h2 id="t-restaurar"><?= icone('rotate-ccw') ?> Restaurar dados de demonstração</h2>
-  <p class="fraco">Se outra pessoa já testou o sistema, você pode voltar os dados fictícios ao estado inicial. O código e as regras não mudam.</p>
-  <form method="post" action="<?= url('restaurar.php') ?>">
-    <?= csrf_campo() ?>
-    <button class="btn" type="submit">Restaurar dados de demonstração</button>
-  </form>
-</section>
 <?php layout_fim();

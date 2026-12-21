@@ -22,24 +22,32 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
 <div class="cabeca">
   <div>
     <h1 class="num"><?= e($perfil['codigo_perfil']) ?></h1>
-    <p><?= icone('map-pin') ?> <?= e($perfil['unidade_nome']) ?>, <?= e($perfil['uf']) ?></p>
+    <p><?= icone('map-pin') ?> <?= e($perfil['unidade_nome']) ?>,&nbsp;<?= e($perfil['uf']) ?></p>
   </div>
 </div>
 
-<div class="grade-2">
-  <section class="cartao" aria-labelledby="t-cert">
-    <h2 id="t-cert"><?= icone('award') ?> Certificados</h2>
-    <table class="tabela">
-      <thead><tr><th>Trilha</th><th class="num">Horas</th><th>Certificado por</th><th>Emissão</th></tr></thead>
-      <tbody>
-      <?php foreach ($perfil['certificados'] as $c): ?>
-        <tr><td><?= e($c['trilha_nome']) ?></td><td class="num"><?= (int) $c['horas'] ?></td><td class="fraco"><?= e($c['instituicao_nome']) ?> (fictícia)</td><td class="num"><?= data_br($c['emitido_em']) ?></td></tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
-    <p class="fraco">Total: <span class="num"><?= numero($perfil['horas_certificadas']) ?></span> horas certificadas.</p>
+<div class="prontuario">
+  <div class="prontuario__principal">
+    <section class="bloco" aria-labelledby="t-cert">
+      <h2 id="t-cert">Certificados</h2>
+      <div class="rolagem">
+        <table class="tabela">
+          <thead><tr><th>Trilha</th><th class="num">Horas</th><th>Certificado por</th><th>Emissão</th></tr></thead>
+          <tbody>
+          <?php foreach ($perfil['certificados'] as $c): ?>
+            <tr><td><?= e($c['trilha_nome']) ?></td><td class="num"><?= (int) $c['horas'] ?></td><td class="fraco"><?= e($c['instituicao_nome']) ?></td><td class="num"><?= data_br($c['emitido_em']) ?></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+      <p class="fraco">Total: <span class="num"><?= numero($perfil['horas_certificadas']) ?></span> horas certificadas.</p>
+    </section>
+
+    <?php bloco_especializacoes($perfil['especializacoes']); ?>
+
     <?php if ($perfil['em_formacao']): ?>
-      <h3>Em formação</h3>
+    <section class="bloco" aria-labelledby="t-formacao">
+      <h2 id="t-formacao">Em formação</h2>
       <ul class="lista-limpa trilhas">
         <?php foreach ($perfil['em_formacao'] as $f): ?>
           <li>
@@ -48,28 +56,31 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
           </li>
         <?php endforeach; ?>
       </ul>
-      <p class="nota">Horas validadas pela unidade, ainda sem certificado. Não contam como habilidade.</p>
+      <p class="nota">Horas validadas pela unidade, ainda sem certificado. Não contam como habilidade certificada.</p>
+    </section>
     <?php endif; ?>
-  </section>
+  </div>
 
-  <section class="cartao contato" aria-labelledby="t-contato">
-    <h2 id="t-contato"><?= icone('user-round') ?> Contato</h2>
-    <?php if ($perfil['interesse_status'] === null): ?>
-      <p>A identidade desta pessoa é protegida. Se você manifestar interesse, a unidade pergunta a ela se aceita o contato.</p>
-      <form method="post"><?= csrf_campo() ?><button class="btn btn--acento" type="submit"><?= icone('briefcase') ?>Manifestar interesse</button></form>
-    <?php elseif ($perfil['interesse_status'] === 'pendente'): ?>
-      <p><span class="selo"><?= icone('clock') ?>Aguardando a resposta da pessoa</span></p>
-      <p class="fraco">A unidade vai perguntar se ela aceita o contato. Volte a esta página depois.</p>
-    <?php elseif ($perfil['interesse_status'] === 'recusado'): ?>
-      <p><span class="selo"><?= icone('eye-off') ?>A pessoa preferiu não seguir com o contato</span></p>
-      <p class="fraco">A identidade continua protegida. Outros perfis da vitrine podem combinar com sua vaga.</p>
-    <?php else: ?>
-      <p><span class="selo selo--ok"><?= icone('check') ?>A pessoa aceitou o contato</span></p>
-      <dl class="identidade">
-        <dt>Nome</dt><dd><?= e($perfil['identidade']['nome']) ?> <?= selo_ficticio() ?></dd>
-        <dt>Falar com a unidade</dt><dd class="num"><?= e($perfil['identidade']['unidade_contato']) ?></dd>
-      </dl>
-    <?php endif; ?>
-  </section>
+  <div class="prontuario__lateral">
+    <section class="painel <?= $perfil['interesse_status'] === 'aceito' ? 'contato--aceito' : '' ?>" aria-labelledby="t-contato">
+      <h2 id="t-contato">Contato</h2>
+      <?php if ($perfil['interesse_status'] === null): ?>
+        <p>A identidade desta pessoa é protegida. Se você manifestar interesse, a unidade pergunta a ela se aceita o contato.</p>
+        <form method="post"><?= csrf_campo() ?><button class="btn btn--acento" type="submit"><?= icone('briefcase') ?>Manifestar interesse</button></form>
+      <?php elseif ($perfil['interesse_status'] === 'pendente'): ?>
+        <p><span class="selo selo--pendente"><?= icone('clock') ?>Aguardando a resposta da pessoa</span></p>
+        <p class="fraco">A unidade vai perguntar se ela aceita o contato. Volte a esta página depois.</p>
+      <?php elseif ($perfil['interesse_status'] === 'recusado'): ?>
+        <p><span class="selo"><?= icone('eye-off') ?>A pessoa preferiu não seguir com o contato</span></p>
+        <p class="fraco">A identidade continua protegida. Outros perfis da vitrine podem combinar com sua vaga.</p>
+      <?php else: ?>
+        <p><span class="selo selo--ok"><?= icone('check') ?>A pessoa aceitou o contato</span></p>
+        <dl class="identidade">
+          <dt>Nome</dt><dd><?= e($perfil['identidade']['nome']) ?></dd>
+          <dt>Falar com a unidade</dt><dd class="num"><?= e($perfil['identidade']['unidade_contato']) ?></dd>
+        </dl>
+      <?php endif; ?>
+    </section>
+  </div>
 </div>
 <?php layout_fim();

@@ -77,8 +77,12 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
     $links = match ($papel) {
         'unidade' => ['unidade/index.php' => 'Pessoas', 'unidade/interesses.php' => 'Interesses de empresas'],
         'empresa' => ['empresa/index.php' => 'Vitrine de perfis'],
-        default => [],
+        'dev' => ['dev/index.php' => 'Acesso Dev & IAM', 'dev/cursos.php' => 'Cadastro de cursos'],
+        default => $classeCorpo === 'pagina-inicio'
+            ? ['#registro' => 'Estados', '#como' => 'Como funciona']
+            : ['index.php#registro' => 'Estados', 'index.php#como' => 'Como funciona'],
     };
+    $links['cursos.php'] = 'Cursos';
     $links['verificar.php'] = 'Verificar certificado';
     ?>
 <!doctype html>
@@ -88,9 +92,10 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titulo) ?> | Doze Horas</title>
 <meta name="description" content="Doze Horas: remição pelo estudo comprovada e ponte anônima para o emprego. Protótipo com dados fictícios.">
+<link rel="icon" type="image/svg+xml" href="<?= asset('favicon.svg') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="<?= asset('assets/css/tokens.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/base.css') ?>">
 <link rel="stylesheet" href="<?= asset('assets/css/app.css') ?>">
@@ -99,18 +104,19 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="topo"><div class="topo__dentro">
   <a class="marca" href="<?= url() ?>" aria-label="Doze Horas, página inicial">
-    <span class="marca__doze">Doze</span><svg class="marca__caderno" viewBox="0 0 32 40" aria-hidden="true">
-      <defs><linearGradient id="grad-caderno" x1="0" y1="0" x2="1" y2="1"><stop offset="0.1" stop-color="var(--color-accent)"/><stop offset="0.9" stop-color="var(--color-azul)"/></linearGradient></defs>
-      <rect x="7" y="2" width="23" height="36" rx="3.5" fill="url(#grad-caderno)"/>
-      <rect x="26.5" y="4" width="2" height="32" rx="1" fill="var(--color-paper)" opacity=".3"/>
-      <rect x="12" y="9" width="12" height="6" rx="1.5" fill="var(--color-paper)" opacity=".75"/>
-      <path d="M20 26v10l2.5-2 2.5 2V26z" fill="var(--color-paper)" opacity=".45"/>
-      <g fill="var(--color-ink)"><rect x="3" y="7" width="8" height="2.6" rx="1.3"/><rect x="3" y="13" width="8" height="2.6" rx="1.3"/><rect x="3" y="19" width="8" height="2.6" rx="1.3"/><rect x="3" y="25" width="8" height="2.6" rx="1.3"/><rect x="3" y="31" width="8" height="2.6" rx="1.3"/></g>
-    </svg><span class="marca__horas">Horas</span>
+    <svg class="marca__livro" viewBox="0 0 48 38" fill="none" aria-hidden="true">
+      <path class="marca__folha" d="M5 10C12 10 18.5 12.2 22 17V30C18.5 25.5 12 23.5 5 23.5V10Z"/>
+      <path class="marca__folha" d="M43 10C36 10 29.5 12.2 26 17V30C29.5 25.5 36 23.5 43 23.5V10Z"/>
+      <path class="marca__ponte" d="M5 27.5C13.5 27.5 19 30.2 24 35C29 30.2 34.5 27.5 43 27.5"/>
+      <circle class="marca__sol" cx="24" cy="9.5" r="3.4"/>
+    </svg>
+    <span class="marca__nome">Doze Horas</span>
   </a>
   <nav class="topo__nav" aria-label="Principal">
-    <?php foreach ($links as $href => $rotulo): ?>
-      <a href="<?= url($href) ?>"<?= $ativo === $href ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
+    <?php foreach ($links as $href => $rotulo):
+      $destino = str_starts_with($href, '#') ? $href : url($href);
+    ?>
+      <a href="<?= e($destino) ?>"<?= $ativo === $href ? ' aria-current="page"' : '' ?>><?= e($rotulo) ?></a>
     <?php endforeach; ?>
   </nav>
   <div class="topo__conta">
@@ -119,7 +125,7 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
       <span class="topo__quem"><?= e(nome_usuario()) ?></span>
       <form method="post" action="<?= url('sair.php') ?>"><?= csrf_campo() ?><button class="btn btn--quieto" type="submit">Sair</button></form>
     <?php else: ?>
-      <a class="btn btn--acento btn--chamada" href="<?= url('entrar.php') ?>">Entrar <span class="btn__seta"><?= icone('arrow-right') ?></span></a>
+      <a class="btn btn--acento btn--pill" href="<?= url('entrar.php') ?>">Entrar</a>
     <?php endif; ?>
   </div>
 </div></header>
@@ -137,8 +143,36 @@ function layout_fim(string $scripts = ''): void
   <p>Protótipo do Hackathon de Natal Papo de Dev RJ 2026, tema Segurança Pública. Todas as pessoas, unidades, empresas, instituições e números são fictícios.</p>
   <p>Remição pelo estudo: Lei 7.210/1984 (LEP), art. 126 a 128, e Resolução CNJ 391/2021.</p>
 </div></footer>
+<script type="module" src="<?= asset('assets/js/motion.js') ?>"></script>
 <?= $scripts ?>
 </body>
 </html>
 <?php
+}
+
+/** Progresso nas especializações (ficha da unidade e perfil para empresa). */
+function bloco_especializacoes(array $lista): void
+{
+    if (!$lista) return;
+    ?>
+    <section class="bloco" aria-labelledby="t-esp">
+      <h2 id="t-esp">Especializações</h2>
+      <ul class="lista-limpa especializacoes">
+      <?php foreach ($lista as $e): ?>
+        <li class="especializacao<?= $e['completa'] ? ' especializacao--completa' : '' ?>">
+          <div class="trilhas__topo">
+            <strong><?= e($e['nome']) ?></strong>
+            <span class="num fraco"><?= $e['concluidas'] ?> de <?= $e['total'] ?> cursos · <?= $e['carga_total'] ?>h</span>
+          </div>
+          <ol class="especializacao__cursos">
+          <?php foreach ($e['trilhas'] as $t): $feito = in_array((int) $t['id'], $e['feitos'], true); ?>
+            <li class="<?= $feito ? 'feito' : '' ?>"><?= $feito ? icone('check') : '' ?><?= e($t['nome']) ?> <span class="num fraco"><?= (int) $t['carga_horaria'] ?>h</span></li>
+          <?php endforeach; ?>
+          </ol>
+          <?php if ($e['completa']): ?><span class="selo selo--ok"><?= icone('award') ?>Especialização concluída · <?= e($e['area']) ?></span><?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </section>
+    <?php
 }

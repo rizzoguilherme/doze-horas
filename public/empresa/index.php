@@ -12,6 +12,12 @@ $uf = strtoupper(trim((string) ($_GET['uf'] ?? '')));
 if (!in_array($uf, $ufs, true)) $uf = '';
 $perfis = vitrine($pdo, $habilidade ?: null, $uf ?: null);
 
+$statusPorCodigo = [];
+foreach (linhas($pdo, 'SELECT p.codigo_perfil, i.status FROM interesses i JOIN presos p ON p.id = i.preso_id WHERE i.empresa_id = ?', [empresa_id()]) as $row) {
+    $statusPorCodigo[$row['codigo_perfil']] = $row['status'];
+}
+$temFiltro = $habilidade !== '' || $uf !== '';
+
 layout_inicio('Vitrine de perfis', 'empresa/index.php');
 ?>
 <div class="cabeca">
@@ -21,33 +27,53 @@ layout_inicio('Vitrine de perfis', 'empresa/index.php');
   </div>
   <form class="filtro" method="get" role="search">
     <label class="campo"><span>Habilidade</span>
-      <select name="habilidade" onchange="this.form.submit()">
+      <select name="habilidade">
         <option value="">Todas</option>
         <?php foreach ($habilidades as $h): ?><option<?= $h === $habilidade ? ' selected' : '' ?>><?= e($h) ?></option><?php endforeach; ?>
       </select>
     </label>
     <label class="campo"><span>Estado</span>
-      <select name="uf" onchange="this.form.submit()">
+      <select name="uf">
         <option value="">Todos</option>
         <?php foreach ($ufs as $u): ?><option value="<?= e($u) ?>"<?= $u === $uf ? ' selected' : '' ?>><?= e($estados[$u] ?? $u) ?></option><?php endforeach; ?>
       </select>
     </label>
-    <noscript><button class="btn" type="submit">Filtrar</button></noscript>
+    <button class="btn" type="submit">Filtrar</button>
   </form>
+</div>
+
+<div class="vitrine-meta">
+  <span><?= count($perfis) ?> <?= count($perfis) === 1 ? 'perfil encontrado' : 'perfis encontrados' ?></span>
+  <?php if ($temFiltro): ?>
+    <a href="<?= url('empresa/index.php') ?>">Limpar filtros</a>
+  <?php endif; ?>
 </div>
 
 <?php if (!$perfis): ?>
   <section class="vazio"><p>Nenhum perfil com esse filtro no momento. <a href="<?= url('empresa/index.php') ?>">Ver todos os perfis</a></p></section>
 <?php else: ?>
-<ul class="lista-limpa fichas">
-  <?php foreach ($perfis as $p): ?>
-  <li class="ficha">
-    <a class="ficha__link" href="<?= url('empresa/perfil.php?codigo=' . urlencode($p['codigo_perfil'])) ?>">
-      <span class="ficha__codigo num"><?= e($p['codigo_perfil']) ?></span>
-      <span class="ficha__horas"><span class="numero"><?= numero($p['horas_certificadas']) ?></span> <span class="fraco">horas certificadas</span></span>
-      <span class="ficha__hab"><?= e(implode(', ', $p['habilidades'])) ?></span>
-      <?php if ($p['em_formacao']): ?><span class="ficha__formacao">Em formação: <?= e(implode(', ', $p['em_formacao'])) ?></span><?php endif; ?>
-      <span class="ficha__onde fraco"><?= icone('map-pin') ?><?= e($p['unidade_nome']) ?>, <?= e($p['uf']) ?></span>
+<ul class="diretorio">
+  <?php foreach ($perfis as $p): $st = $statusPorCodigo[$p['codigo_perfil']] ?? null; ?>
+  <li class="diretorio__item">
+    <a class="diretorio__link" href="<?= url('empresa/perfil.php?codigo=' . urlencode($p['codigo_perfil'])) ?>">
+      <span class="diretorio__codigo num"><?= e($p['codigo_perfil']) ?></span>
+      <span class="diretorio__hab">
+        <strong><?= e(implode(', ', $p['habilidades'])) ?></strong>
+        <?php if ($p['em_formacao']): ?><span class="diretorio__formacao">Em formação: <?= e(implode(', ', $p['em_formacao'])) ?></span><?php endif; ?>
+      </span>
+      <span class="diretorio__onde"><?= icone('map-pin') ?><?= e($p['unidade_nome']) ?>,&nbsp;<?= e($p['uf']) ?></span>
+      <span class="diretorio__horas"><span class="numero"><?= numero($p['horas_certificadas']) ?>h</span><span class="fraco">certificadas</span></span>
+      <span class="diretorio__status">
+        <?php if ($st === 'aceito'): ?>
+          <span class="selo selo--ok">Contato aceito</span>
+        <?php elseif ($st === 'pendente'): ?>
+          <span class="selo selo--pendente">Interesse enviado</span>
+        <?php elseif ($st === 'recusado'): ?>
+          <span class="selo">Recusado</span>
+        <?php else: ?>
+          <span>Abrir perfil</span>
+        <?php endif; ?>
+      </span>
     </a>
   </li>
   <?php endforeach; ?>

@@ -2,17 +2,19 @@
 require __DIR__ . '/bootstrap.php';
 $dados = totais_impacto(app_db());
 $t = $dados['total'];
+$papel = papel();
 
 $nomes = estados_br();
 
-// Estados participantes já saem acesos e focáveis do servidor: sem JS (ou com reduced-motion) o mapa está completo.
 $svg = file_get_contents(__DIR__ . '/assets/img/brasil.svg');
-$svg = preg_replace_callback('/<path id="uf-(\w\w)" data-uf="\w\w"/', function ($m) use ($dados, $nomes) {
+$ordem = 0;
+$svg = preg_replace_callback('/<path id="uf-(\w\w)" data-uf="\w\w"/', function ($m) use ($dados, $nomes, &$ordem) {
     $uf = $m[1];
     $s = $dados['estados'][$uf] ?? null;
     if (!$s) return $m[0] . ' aria-hidden="true"';
-    $rotulo = sprintf('%s: %s horas de estudo, %s dias remidos, %s certificados', $nomes[$uf], numero($s['horas']), numero($s['dias_remidos']), numero($s['certificados']));
-    return $m[0] . ' class="aceso" tabindex="0" role="img" aria-label="' . e($rotulo) . '"';
+    $delay = 180 + ($ordem++ * 120);
+    $rotulo = sprintf('%s: %s horas válidas, %s dias remidos, %s certificados', $nomes[$uf], numero($s['horas']), numero($s['dias_remidos']), numero($s['certificados']));
+    return $m[0] . ' class="aceso" style="--uf-delay:' . $delay . 'ms" tabindex="0" role="button" aria-pressed="false" aria-label="' . e($rotulo) . '"';
 }, $svg);
 $svg = preg_replace('/<!--.*?-->\s*/s', '', $svg);
 
@@ -21,56 +23,134 @@ foreach ($dadosJs['estados'] as $uf => &$s) $s['nome'] = $nomes[$uf];
 unset($s);
 
 $ufs = array_keys($dadosJs['estados']);
+// Lista de estados ao lado do mapa: de norte a sul.
+$norteSul = ['RR','AP','AM','PA','MA','CE','RN','PB','PE','PI','AC','RO','TO','AL','SE','BA','MT','GO','DF','MG','ES','MS','RJ','SP','PR','SC','RS'];
+$roteiro = array_values(array_filter($norteSul, fn($uf) => isset($dadosJs['estados'][$uf])));
+$unidadesPorUf = [];
+foreach (linhas(app_db(), 'SELECT uf, nome FROM unidades ORDER BY nome') as $u) $unidadesPorUf[$u['uf']][] = $u['nome'];
 usort($ufs, fn($a, $b) => strcmp($nomes[$a], $nomes[$b]));
+
+$trilhasHome = linhas(app_db(), 'SELECT t.nome, t.carga_horaria, COUNT(o.id) AS unidades FROM trilhas t JOIN ofertas o ON o.trilha_id = t.id GROUP BY t.id ORDER BY unidades DESC, t.nome LIMIT 4');
+
+$ctaHref = destino_inicial($papel);
+$ctaTexto = match ($papel) {
+    'unidade' => 'Abrir painel da unidade',
+    'empresa' => 'Abrir vitrine de perfis',
+    'dev' => 'Abrir painel Dev & IAM',
+    default => 'Entrar na demonstração',
+};
 
 layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio');
 ?>
 <div class="inicio">
-  <div class="inicio__texto">
-    <h1>Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.</h1>
-    <p class="inicio__frase">A unidade lança as horas, o certificado prova o estudo e a empresa conhece o perfil sem saber o nome (LEP, art. 126).</p>
-    <div class="acoes">
-      <a class="btn btn--acento" href="<?= url('entrar.php') ?>">Entrar na demonstração</a>
-      <a class="btn" href="<?= url('verificar.php') ?>">Verificar certificado</a>
-    </div>
+  <h1>Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.</h1>
+  <p class="inicio__frase">A unidade lança as horas, o certificado prova o estudo e a empresa conhece o perfil sem saber o nome (LEP, art.&nbsp;126).</p>
+  <div class="acoes">
+    <a class="btn btn--acento" href="<?= url($ctaHref) ?>"><?= e($ctaTexto) ?></a>
+    <a class="btn" href="<?= url('verificar.php') ?>">Verificar certificado</a>
   </div>
-
-  <figure class="mapa" aria-labelledby="mapa-legenda">
-    <?= $svg ?>
-    <div class="mapa__dica" role="status" aria-live="polite" hidden></div>
-    <figcaption id="mapa-legenda" class="mapa__legenda">
-      <span class="selo selo--ficticio">Simulação: unidades e números fictícios</span>
-      <span><?= $t['estados_participantes'] ?> de 27 estados com unidades participantes. Malha: IBGE.</span>
-    </figcaption>
-  </figure>
+  <dl class="inicio__metricas" aria-label="Totais registrados na demonstração">
+    <div><dt>horas válidas</dt><dd data-contar="<?= (int) round($t['horas']) ?>"><?= numero($t['horas']) ?></dd></div>
+    <div><dt>dias remidos (saldo)</dt><dd class="destaque" data-contar="<?= (int) $t['dias_remidos'] ?>"><?= numero($t['dias_remidos']) ?></dd></div>
+    <div><dt>certificados</dt><dd data-contar="<?= (int) $t['certificados'] ?>"><?= numero($t['certificados']) ?></dd></div>
+  </dl>
 </div>
 
-<section class="registro" aria-labelledby="t-registro">
+<section id="mapa" class="historia" aria-labelledby="t-historia">
+  <h2 id="t-historia" class="sr-only">O mapa, estado por estado</h2>
+  <figure class="mapa" aria-labelledby="mapa-legenda">
+    <div class="mapa__palco">
+      <?= $svg ?>
+    </div>
+    <ol class="mapa__lista" aria-label="Estados com unidade participante">
+      <?php foreach ($roteiro as $uf): ?>
+        <li><a href="#info-<?= e($uf) ?>" data-uf="<?= e($uf) ?>"><?= e($nomes[$uf]) ?></a></li>
+      <?php endforeach; ?>
+    </ol>
+    <figcaption id="mapa-legenda" class="mapa__legenda">
+      <span class="mapa__chave"><i class="mapa__amostra mapa__amostra--ativo" aria-hidden="true"></i>Unidade participante (<?= $t['estados_participantes'] ?> de 27)</span>
+      <span>Malha IBGE · Dados fictícios</span>
+    </figcaption>
+  </figure>
+
+  <div class="mapa__painel" aria-live="polite">
+    <article class="mapa__info" data-uf="">
+      <p class="historia__rotulo">Simulação nacional</p>
+      <h3><?= $t['estados_participantes'] ?> estados já lançam horas de estudo.</h3>
+      <p>Cada 12 horas válidas viram 1 dia a menos de pena, calculado na hora, sem esperar relatório semestral. Clique num estado aceso para ver os números dele.</p>
+    </article>
+    <?php foreach ($roteiro as $uf): $s = $dadosJs['estados'][$uf]; ?>
+    <article class="mapa__info" id="info-<?= e($uf) ?>" data-uf="<?= e($uf) ?>" hidden>
+      <p class="historia__rotulo"><?= e($uf) ?></p>
+      <h3><?= e($nomes[$uf]) ?></h3>
+      <p class="fraco"><?= e(implode(', ', $unidadesPorUf[$uf] ?? [])) ?></p>
+      <dl class="historia__numeros">
+        <div><dt>horas válidas</dt><dd><?= numero($s['horas']) ?></dd></div>
+        <div><dt>dias remidos</dt><dd class="destaque"><?= numero($s['dias_remidos']) ?></dd></div>
+        <div><dt>certificados</dt><dd><?= numero($s['certificados']) ?></dd></div>
+      </dl>
+      <button type="button" class="btn btn--quieto mapa__voltar">← Ver o Brasil inteiro</button>
+    </article>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<section id="cursos" class="estuda" aria-labelledby="t-estuda">
+  <div class="estuda__topo">
+    <h2 id="t-estuda">O que se estuda</h2>
+    <a href="<?= url('cursos.php') ?>">Ver cursos por unidade <span aria-hidden="true">→</span></a>
+  </div>
+  <ul class="estuda__lista">
+    <?php foreach ($trilhasHome as $tr): ?>
+    <li>
+      <span class="estuda__horas num"><?= (int) $tr['carga_horaria'] ?>h</span>
+      <strong><?= e($tr['nome']) ?></strong>
+      <span class="fraco"><?= (int) $tr['unidades'] ?> unidades · <?= intdiv((int) $tr['carga_horaria'], 12) ?> dias a menos ao concluir</span>
+    </li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+
+<section id="registro" class="registro" aria-labelledby="t-registro">
   <div>
     <h2 id="t-registro">O registro, estado por estado</h2>
-    <p class="fraco">Calculado a cada visita a partir das horas lançadas pelas unidades. Cada 12 horas válidas remem um dia.</p>
+    <p class="fraco">Calculado a cada visita a partir dos lançamentos das unidades participantes na simulação. Clique em um estado para destacá-lo no mapa.</p>
   </div>
-  <div class="folha rolagem">
+  <div class="rolagem">
     <table class="tabela">
       <thead><tr><th>Estado</th><th class="num">Horas válidas</th><th class="num">Dias remidos</th><th class="num">Certificados</th></tr></thead>
       <tbody>
       <?php foreach ($ufs as $uf): $s = $dadosJs['estados'][$uf]; ?>
-        <tr><td><?= e($nomes[$uf]) ?></td><td class="num"><?= numero($s['horas']) ?></td><td class="num"><?= numero($s['dias_remidos']) ?></td><td class="num"><?= numero($s['certificados']) ?></td></tr>
+        <tr data-uf="<?= e($uf) ?>"><td><?= e($nomes[$uf]) ?></td><td class="num"><?= numero($s['horas']) ?></td><td class="num"><?= numero($s['dias_remidos']) ?></td><td class="num"><?= numero($s['certificados']) ?></td></tr>
       <?php endforeach; ?>
       </tbody>
       <tfoot><tr><td>Total</td><td class="num"><?= numero($t['horas']) ?></td><td class="num destaque"><?= numero($t['dias_remidos']) ?></td><td class="num"><?= numero($t['certificados']) ?></td></tr></tfoot>
     </table>
+    <p class="nota tabela__nota">A divisão por 12 horas é individual por pessoa (frações permanecem como saldo) e o total de dias remidos já desconta revogações por falta grave (LEP, art.&nbsp;127).</p>
   </div>
 </section>
 
-<section class="registro" aria-labelledby="t-como">
-  <div>
+<section id="como" class="como" aria-labelledby="t-como">
+  <div class="como__topo">
     <h2 id="t-como">Como funciona</h2>
+    <p class="fraco">Três etapas entre o registro educacional na unidade e a oportunidade de trabalho, preservando a identidade até o aceite.</p>
   </div>
   <ol class="passos">
-    <li><p><strong>A unidade lança as horas.</strong> No máximo 4 por dia, somando todas as trilhas.</p></li>
-    <li><p><strong>O sistema calcula a remição e certifica.</strong> O certificado tem um código público.</p></li>
-    <li><p><strong>A empresa vê o perfil anônimo.</strong> Já manifestaram interesse <?= numero($t['interesses']) ?> vezes; o nome só aparece com o aceite da pessoa (<?= numero($t['aceitos']) ?> até agora).</p></li>
+    <li>
+      <span class="passos__num">1</span>
+      <span class="passos__titulo">A unidade lança as horas</span>
+      <p>Até 4 horas por dia somando todas as trilhas, com conferência automática do limite da LEP.</p>
+    </li>
+    <li>
+      <span class="passos__num">2</span>
+      <span class="passos__titulo">O sistema calcula a remição e certifica</span>
+      <p>Cada 12 horas válidas remem 1 dia de pena e geram um certificado com código público de verificação.</p>
+    </li>
+    <li>
+      <span class="passos__num">3</span>
+      <span class="passos__titulo">A empresa vê o perfil anônimo</span>
+      <p>Já houve <?= numero($t['interesses']) ?> manifestações de interesse; o nome só é revelado após aceite da pessoa (<?= numero($t['aceitos']) ?> até agora).</p>
+    </li>
   </ol>
 </section>
 <script type="application/json" id="dados-mapa"><?= json_encode($dadosJs, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script>

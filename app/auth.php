@@ -1,11 +1,53 @@
 <?php
-// Sessão de demonstração: o avaliador entra como unidade ou empresa fictícia, sem senha.
+// Sessão, autenticação única (e-mail + senha) e IAM por papel (unidade, empresa, dev).
 declare(strict_types=1);
 
 function papel(): ?string { return $_SESSION['papel'] ?? null; }
+function usuario_id(): ?int { return isset($_SESSION['usuario_id']) ? (int) $_SESSION['usuario_id'] : null; }
 function unidade_id(): ?int { return isset($_SESSION['unidade_id']) ? (int) $_SESSION['unidade_id'] : null; }
 function empresa_id(): ?int { return isset($_SESSION['empresa_id']) ? (int) $_SESSION['empresa_id'] : null; }
 function nome_usuario(): ?string { return $_SESSION['nome'] ?? null; }
+function email_usuario(): ?string { return $_SESSION['email'] ?? null; }
+
+/** Matriz IAM (RBAC): permissões explícitas por papel. */
+function permissoes_iam(): array
+{
+    return [
+        'unidade' => [
+            'rotulo' => 'Unidade prisional',
+            'escopo' => 'Apenas pessoas e interesses da própria unidade',
+            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'falta_grave.registrar', 'vitrine.opt_in', 'interesse.responder'],
+        ],
+        'empresa' => [
+            'rotulo' => 'Empresa parceira',
+            'escopo' => 'Perfis anônimos com opt-in e ≥1 certificado; identidade só após aceite',
+            'permissoes' => ['vitrine.consultar', 'interesse.manifestar'],
+        ],
+        'dev' => [
+            'rotulo' => 'Desenvolvedor / Admin IAM',
+            'escopo' => 'Gestão de acessos (IAM), papéis, diagnóstico e restauração da demo',
+            'permissoes' => ['iam.listar', 'iam.criar', 'iam.alterar_papel', 'ambiente.diagnosticar', 'demo.restaurar'],
+        ],
+    ];
+}
+
+function pode(string $permissao): bool
+{
+    $p = papel();
+    if (!$p) return false;
+    $matriz = permissoes_iam();
+    return in_array($permissao, $matriz[$p]['permissoes'] ?? [], true);
+}
+
+function destino_inicial(?string $papel): string
+{
+    return match ($papel) {
+        'unidade' => 'unidade/index.php',
+        'empresa' => 'empresa/index.php',
+        'dev' => 'dev/index.php',
+        default => 'entrar.php',
+    };
+}
 
 function exigir(string $papel): void
 {
@@ -15,21 +57,45 @@ function exigir(string $papel): void
     }
 }
 
+function iniciar_sessao_usuario(array $u): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_regenerate_id(true);
+    }
+    $_SESSION['usuario_id'] = (int) $u['id'];
+    $_SESSION['papel'] = $u['papel'];
+    $_SESSION['nome'] = $u['nome'];
+    $_SESSION['email'] = $u['email'];
+    $_SESSION['unidade_id'] = $u['unidade_id'] !== null ? (int) $u['unidade_id'] : null;
+    $_SESSION['empresa_id'] = $u['empresa_id'] !== null ? (int) $u['empresa_id'] : null;
+}
+
+function autenticar(string $email, string $senha, PDO $pdo): void
+{
+    $email = mb_strtolower(trim($email));
+    if ($email === '' || $senha === '') {
+        throw new DomainException('Informe e-mail e senha para entrar.');
+    }
+    $u = linha($pdo, 'SELECT * FROM usuarios WHERE lower(email) = ?', [$email]);
+    if (!$u || !password_verify($senha, (string) $u['senha_hash'])) {
+        throw new DomainException('E-mail ou senha inválidos.');
+    }
+    iniciar_sessao_usuario($u);
+}
+
 function entrar_como(int $usuarioId, PDO $pdo): void
 {
     $u = linha($pdo, 'SELECT * FROM usuarios WHERE id = ?', [$usuarioId]);
     if (!$u) throw new DomainException('Usuário de demonstração não encontrado.');
-    session_regenerate_id(true);
-    $_SESSION['papel'] = $u['papel'];
-    $_SESSION['nome'] = $u['nome'];
-    $_SESSION['unidade_id'] = $u['unidade_id'];
-    $_SESSION['empresa_id'] = $u['empresa_id'];
+    iniciar_sessao_usuario($u);
 }
 
 function sair(): void
 {
     $_SESSION = [];
-    session_regenerate_id(true);
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_regenerate_id(true);
+    }
 }
 
 function csrf_token(): string
@@ -55,14 +121,23 @@ function hoje(): string
     return (new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d');
 }
 
-/** Banco da aplicação; cria e semeia na primeira visita. */
+function agora_br(): string
+{
+    return (new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d H:i:s');
+}
+
+/** Banco da aplicação; cria ou atualiza esquema e semeia na primeira visita. */
 function app_db(): PDO
 {
     $pdo = db();
     try {
         $pdo->query('SELECT 1 FROM presos LIMIT 1');
+        $pdo->query('SELECT email, senha_hash FROM usuarios LIMIT 1');
+        $pdo->query('SELECT 1 FROM auditoria LIMIT 1');
+        $pdo->query('SELECT 1 FROM ofertas LIMIT 1');
+        $pdo->query('SELECT 1 FROM especializacao_trilhas LIMIT 1');
     } catch (PDOException) {
-        restaurar_demo($pdo); // portátil: vale para SQLite e MySQL
+        restaurar_demo($pdo);
     }
     return $pdo;
 }
