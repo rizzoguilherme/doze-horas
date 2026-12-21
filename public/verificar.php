@@ -44,7 +44,7 @@ layout_inicio('Verificar certificado', 'verificar.php');
   <section class="certificado" aria-live="polite">
     <div class="certificado__cabeca">
       <span class="selo selo--ok"><?= icone('shield-check') ?>Certificado válido</span>
-      <button class="btn btn--quieto" type="button" onclick="window.print()">Imprimir certidão</button>
+      <button class="btn btn--quieto" type="button" data-imprimir>Imprimir certidão</button>
     </div>
     <div class="certificado__corpo">
       <div class="certificado__dados">

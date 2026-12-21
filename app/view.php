@@ -143,13 +143,38 @@ function layout_fim(string $scripts = ''): void
 </main>
 <footer class="rodape"><div class="rodape__dentro">
   <p>Protótipo do Hackathon de Natal Papo de Dev RJ 2026, tema Segurança Pública. Todas as pessoas, unidades, empresas, instituições e números são fictícios.</p>
-  <p>Remição pelo estudo: Lei 7.210/1984 (LEP), arts. 126 a 129, e Resolução CNJ 391/2021.</p>
+  <p>Remição pelo estudo: Lei 7.210/1984 (LEP), arts. 126 a 129, e Resolução CNJ 391/2021. <a href="<?= url('privacidade.php') ?>">Privacidade e LGPD</a>.</p>
 </div></footer>
+<script src="<?= asset('assets/js/app.js') ?>"></script>
 <script type="module" src="<?= asset('assets/js/motion.js') ?>"></script>
 <?= $scripts ?>
 </body>
 </html>
 <?php
+}
+
+/** Quem autorizou, quem respondeu e quais empresas viram a identidade: a prova do consentimento para o titular. */
+function bloco_consentimento(array $eventos): void
+{
+    if (!$eventos) return;
+    $nomes = ['vitrine.opt_in' => 'Vitrine', 'interesse.manifestar' => 'Interesse de empresa', 'interesse.responder' => 'Resposta da pessoa',
+        'interesse.contratar' => 'Contratação', 'identidade.consultar' => 'Empresa viu a identidade'];
+    ?>
+    <section class="bloco" aria-labelledby="t-consentimento">
+      <h2 id="t-consentimento">Consentimento e acessos à identidade</h2>
+      <p class="fraco">Registro para a LGPD: o que a pessoa autorizou, quando e por quem, e cada vez que uma empresa viu o nome dela.</p>
+      <div class="rolagem">
+        <table class="tabela">
+          <thead><tr><th>Quando</th><th>Evento</th><th>Detalhe</th><th>Registrado por</th></tr></thead>
+          <tbody>
+          <?php foreach ($eventos as $ev): ?>
+            <tr><td class="mono"><?= e($ev['criado_em']) ?></td><td><?= e($nomes[$ev['acao']] ?? $ev['acao']) ?></td><td><?= e($ev['detalhes']) ?></td><td class="fraco"><?= e($ev['usuario_email']) ?></td></tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <?php
 }
 
 /** Progresso nas especializações (ficha da unidade e perfil para empresa). */

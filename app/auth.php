@@ -18,17 +18,17 @@ function permissoes_iam(): array
         'unidade' => [
             'rotulo' => 'Unidade prisional',
             'escopo' => 'Apenas pessoas e interesses da própria unidade',
-            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'leitura.registrar', 'registro.estornar', 'falta_grave.registrar', 'saida.registrar', 'vitrine.opt_in', 'interesse.responder'],
+            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'leitura.registrar', 'registro.estornar', 'falta_grave.registrar', 'saida.registrar', 'vitrine.opt_in', 'interesse.responder', 'ficha.consultar'],
         ],
         'empresa' => [
             'rotulo' => 'Empresa parceira',
             'escopo' => 'Perfis anônimos com opt-in e ≥1 certificado; identidade só após aceite',
-            'permissoes' => ['vitrine.consultar', 'interesse.manifestar', 'contratacao.registrar'],
+            'permissoes' => ['vitrine.consultar', 'interesse.manifestar', 'contratacao.registrar', 'identidade.consultar'],
         ],
         'escritorio' => [
             'rotulo' => 'Escritório Social',
             'escopo' => 'Pessoas egressas do próprio estado, autorização da vitrine e interesses de empresas',
-            'permissoes' => ['egresso.acompanhar', 'vitrine.opt_in', 'interesse.responder'],
+            'permissoes' => ['egresso.acompanhar', 'vitrine.opt_in', 'interesse.responder', 'ficha.consultar'],
         ],
         'gestor' => [
             'rotulo' => 'Gestor estadual',

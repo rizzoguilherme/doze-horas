@@ -20,7 +20,7 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
   <a class="voltar" href="<?= url('unidade/index.php') ?>"><?= icone('arrow-left') ?>Pessoas da unidade</a>
   <form class="filtro" method="get">
     <label class="campo"><span>Mês de referência</span>
-      <select name="mes" onchange="this.form.submit()">
+      <select name="mes" data-auto-envio>
         <?php foreach ($meses ?: [$mes] as $m): ?>
           <option value="<?= e($m) ?>"<?= $m === $mes ? ' selected' : '' ?>><?= e(ucfirst($nomeMes($m))) ?></option>
         <?php endforeach; ?>
@@ -28,7 +28,7 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
     </label>
     <noscript><button class="btn" type="submit">Ver</button></noscript>
   </form>
-  <button class="btn btn--acento" type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
+  <button class="btn btn--acento" type="button" data-imprimir>Imprimir / Salvar PDF</button>
 </div>
 
 <article class="extrato">

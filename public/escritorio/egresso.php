@@ -5,6 +5,7 @@ $pdo = app_db();
 $uf = (string) escritorio_uf();
 $id = (int) ($_GET['id'] ?? 0);
 $egresso = egresso_do_escritorio($pdo, $uf, $id) ?? nao_encontrado('Pessoa egressa não encontrada neste Escritório Social.');
+if ($_SERVER['REQUEST_METHOD'] === 'GET') registrar_auditoria($pdo, 'ficha.consultar', $egresso['codigo_perfil'], "Ficha aberta pelo Escritório Social ($uf)");
 $volta = 'escritorio/egresso.php?id=' . $id;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -88,6 +89,8 @@ layout_inicio($egresso['nome_ficticio'], 'escritorio/index.php');
     <?php bloco_livros_lidos($leituras, $egresso['dias_leitura']); ?>
 
     <?php bloco_especializacoes(especializacoes_do_preso($pdo, $id)); ?>
+
+    <?php bloco_consentimento(historico_consentimento($pdo, $egresso['codigo_perfil'])); ?>
   </div>
 
   <div class="prontuario__lateral">

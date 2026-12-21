@@ -5,6 +5,7 @@ $pdo = app_db();
 $id = (int) ($_GET['id'] ?? 0);
 $preso = preso_da_unidade($pdo, unidade_id(), $id) ?? nao_encontrado('Pessoa não encontrada nesta unidade.');
 $volta = 'unidade/preso.php?id=' . $id;
+if ($_SERVER['REQUEST_METHOD'] === 'GET') registrar_auditoria($pdo, 'ficha.consultar', $preso['codigo_perfil'], 'Ficha aberta pela unidade');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
@@ -164,6 +165,8 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 
     <?php bloco_especializacoes(especializacoes_do_preso($pdo, $id)); ?>
 
+    <?php bloco_consentimento(historico_consentimento($pdo, $preso['codigo_perfil'])); ?>
+
     <?php if ($ultimos): ?>
     <section class="bloco" aria-labelledby="t-ultimos">
       <h2 id="t-ultimos">Últimos lançamentos</h2>
@@ -260,7 +263,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
           </ul>
         <?php endif; ?>
         <?php if ($maxAgora > 0): ?>
-          <form class="form" method="post" onsubmit="return confirm('Confirmar o registro de revogação por falta grave (LEP, art. 127)? Esta ação altera o saldo de dias remidos.');">
+          <form class="form" method="post" data-confirmar="Confirmar o registro de revogação por falta grave (LEP, art. 127)? Esta ação altera o saldo de dias remidos.">
             <?= csrf_campo() ?><input type="hidden" name="acao" value="revogar">
             <label class="campo"><span>Processo (fictício)</span><input name="processo" required placeholder="0000000-00.2026.8.00.0000"></label>
             <div class="form form--linha">
@@ -281,7 +284,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
       <summary>Registrar saída</summary>
       <div class="excecao__corpo">
         <p class="fraco">Quando a pessoa sai da unidade, o estudo para de ser lançado aqui e o contato com empresas passa ao <?= $escritorio ? e($escritorio['nome']) : 'Escritório Social do estado' ?>, que acompanha egressos. Certificados e perfil anônimo continuam valendo.</p>
-        <form class="form" method="post" onsubmit="return confirm('Registrar a saída desta pessoa? Depois disso a unidade não lança mais estudo para ela.');">
+        <form class="form" method="post" data-confirmar="Registrar a saída desta pessoa? Depois disso a unidade não lança mais estudo para ela.">
           <?= csrf_campo() ?><input type="hidden" name="acao" value="saida">
           <label class="campo"><span>Data da saída</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
           <div><button class="btn" type="submit">Registrar saída</button></div>

@@ -11,7 +11,7 @@ layout_inicio('Extrato VEP · ' . $p['nome_ficticio'], 'unidade/index.php');
 ?>
 <div class="extrato-acoes">
   <a class="voltar" href="<?= url('unidade/preso.php?id=' . $id) ?>"><?= icone('arrow-left') ?>Voltar à ficha</a>
-  <button class="btn btn--acento" type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
+  <button class="btn btn--acento" type="button" data-imprimir>Imprimir / Salvar PDF</button>
 </div>
 
 <article class="extrato">

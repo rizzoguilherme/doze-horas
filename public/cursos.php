@@ -22,7 +22,7 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
   </div>
   <form class="filtro" method="get" role="search">
     <label class="campo"><span>Estado</span>
-      <select name="uf" onchange="this.form.submit()">
+      <select name="uf" data-auto-envio>
         <option value="">Todos</option>
         <?php foreach ($ufs as $u): ?><option value="<?= e($u) ?>"<?= $u === $uf ? ' selected' : '' ?>><?= e($estados[$u] ?? $u) ?></option><?php endforeach; ?>
       </select>

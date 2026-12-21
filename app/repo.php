@@ -161,9 +161,9 @@ function registrar_revogacao(PDO $pdo, int $unidadeId, int $presoId, string $pro
 
 function definir_opt_in(PDO $pdo, int $unidadeId, int $presoId, bool $sim): void
 {
-    exigir_preso($pdo, $unidadeId, $presoId);
+    $p = exigir_preso($pdo, $unidadeId, $presoId);
     executar($pdo, 'UPDATE presos SET opt_in_vitrine = ? WHERE id = ?', [$sim ? 1 : 0, $presoId]);
-    registrar_auditoria($pdo, 'vitrine.opt_in', "preso#$presoId", $sim ? 'Autorizou perfil anônimo na vitrine' : 'Retirou perfil da vitrine');
+    registrar_auditoria($pdo, 'vitrine.opt_in', $p['codigo_perfil'], $sim ? 'Autorizou perfil anônimo na vitrine' : 'Retirou perfil da vitrine');
 }
 
 /** Cadastra nova pessoa em estudo na unidade, gerando código anônimo único P-XXXX. */
@@ -404,11 +404,11 @@ function interesses_pendentes(PDO $pdo, int $unidadeId): array
 
 function responder_interesse(PDO $pdo, int $unidadeId, int $interesseId, bool $aceito, string $agora): void
 {
-    $ok = linha($pdo, "SELECT i.id FROM interesses i JOIN presos p ON p.id = i.preso_id
+    $ok = linha($pdo, "SELECT i.id, i.empresa_id, p.codigo_perfil FROM interesses i JOIN presos p ON p.id = i.preso_id
         WHERE i.id = ? AND p.unidade_id = ? AND i.status = 'pendente'", [$interesseId, $unidadeId]);
     if (!$ok) throw new DomainException('Interesse não encontrado ou já respondido.');
     executar($pdo, 'UPDATE interesses SET status = ?, respondido_em = ? WHERE id = ?', [$aceito ? 'aceito' : 'recusado', $agora, $interesseId]);
-    registrar_auditoria($pdo, 'interesse.responder', "interesse#$interesseId", $aceito ? 'Contato autorizado pela pessoa' : 'Contato recusado pela pessoa');
+    registrar_auditoria($pdo, 'interesse.responder', $ok['codigo_perfil'], 'Empresa #' . $ok['empresa_id'] . ': ' . ($aceito ? 'contato autorizado pela pessoa' : 'contato recusado pela pessoa'));
 }
 
 /** Público. Não expõe nome, perfil nem revogações. */
@@ -783,4 +783,12 @@ function encerrar_oferta(PDO $pdo, int $ofertaId, ?string $uf = null): void
         ?? throw new DomainException('Oferta não encontrada nas unidades do seu estado.');
     executar($pdo, 'DELETE FROM ofertas WHERE id = ?', [$ofertaId]);
     registrar_auditoria($pdo, 'oferta.encerrar', 'unidade#' . $o['unidade_id'], $o['nome']);
+}
+
+/** LGPD (art. 37): consentimentos, respostas a empresas e cada vez que uma empresa viu a identidade da pessoa. */
+function historico_consentimento(PDO $pdo, string $codigoPerfil, int $limite = 15): array
+{
+    return linhas($pdo, "SELECT criado_em, usuario_email, papel, acao, detalhes FROM auditoria
+        WHERE entidade = ? AND acao IN ('vitrine.opt_in', 'interesse.manifestar', 'interesse.responder', 'interesse.contratar', 'identidade.consultar')
+        ORDER BY id DESC LIMIT $limite", [$codigoPerfil]);
 }

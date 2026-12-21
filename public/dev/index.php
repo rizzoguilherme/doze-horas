@@ -209,7 +209,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
   <div>
     <p id="t-restaurar"><strong>Restaurar dados de demonstração:</strong> recria o esquema e reinicia todos os usuários, pessoas, lançamentos e certificados fictícios.</p>
   </div>
-  <form method="post" action="<?= url('restaurar.php') ?>" onsubmit="return confirm('Restaurar todos os dados fictícios para o estado inicial?');">
+  <form method="post" action="<?= url('restaurar.php') ?>" data-confirmar="Restaurar todos os dados fictícios para o estado inicial?">
     <?= csrf_campo() ?>
     <button class="btn btn--alerta" type="submit"><?= icone('rotate-ccw') ?>Restaurar demo</button>
   </form>

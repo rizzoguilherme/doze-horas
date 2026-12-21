@@ -611,3 +611,23 @@ function test_migracao_aceita_papel_gestor_sem_perder_usuarios(): void
     criar_usuario_iam($pdo, 'Secretaria RJ', 'g@exemplo.invalid', 'segredo1', 'gestor', null, null, 'RJ');
     eq(2, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'papel gestor aceito');
 }
+
+function test_historico_de_consentimento_registra_quem_autorizou(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    manifestar_interesse($pdo, $c['empresa'], 'P-AAAA', HOJE);
+    responder_interesse($pdo, $c['unidadeA'], (int) interesses_pendentes($pdo, $c['unidadeA'])[0]['id'], true, HOJE);
+    $acoes = array_column(historico_consentimento($pdo, 'P-AAAA'), 'acao');
+    eq(['interesse.responder', 'interesse.manifestar', 'vitrine.opt_in'], $acoes);
+}
+
+function test_paginas_sem_script_inline_para_a_csp(): void
+{
+    foreach (glob(APP_ROOT . '/{app,public}/{,*/}*.php', GLOB_BRACE) as $f) {
+        eq(0, preg_match('/\son(click|submit|change|load|input)=/', (string) file_get_contents($f)), basename($f) . ' tem handler inline');
+    }
+}

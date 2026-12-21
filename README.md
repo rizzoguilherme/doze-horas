@@ -55,7 +55,9 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 - Cota do Decreto 9.450/2018: a empresa com contrato de serviços com a União informa os postos do contrato. A vitrine mostra o percentual exigido (3% até 200 postos, 4% até 500, 5% até 1.000 e 6% acima disso), quantas vagas isso dá e quantas já foram preenchidas pelo Doze Horas. Empresas sem contrato federal não veem o painel.
 - Verificação pública de certificado, com códigos de exemplo clicáveis na demonstração. Mostra trilha, horas, instituição, unidade, data e QR Code. O nome e o código do perfil ficam de fora.
 - API pública de verificação (`GET /api/verificar?codigo=DH-XXXX-XXXX`): responde em JSON (200 válido, 400 formato inválido, 404 inexistente), com CORS aberto, para sistemas de RH conferirem certificados sem intervenção manual. Também não traz nome nem código de perfil.
-- 53 testes automatizados das regras (escopo do gestor estadual por UF, estorno, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
+- LGPD na prática: página pública de privacidade (`/privacidade.php`) com controlador, bases legais, quem vê o quê e direitos do titular; a ficha da pessoa mostra o histórico de consentimento (quem autorizou a vitrine, quando, e cada vez que uma empresa viu a identidade); toda abertura de ficha fica na trilha de auditoria.
+- Segurança do navegador: cookie de sessão `HttpOnly`, `SameSite=Lax` e `Secure` em HTTPS; cabeçalhos `Content-Security-Policy` (sem script inline), `X-Frame-Options`, `X-Content-Type-Options` e `Referrer-Policy`; token CSRF em todo formulário.
+- 55 testes automatizados das regras (histórico de consentimento, páginas sem script inline, escopo do gestor estadual por UF, estorno, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
 
 ## Tecnologias utilizadas
 
@@ -76,7 +78,7 @@ Requisitos: PHP 8.2 ou superior com a extensão `pdo_sqlite`.
 ```bash
 git clone https://github.com/rizzoguilherme/doze-horas.git
 cd doze-horas
-php tests/run.php            # roda os testes; esperado: OK 53
+php tests/run.php            # roda os testes; esperado: OK 55
 php -S localhost:8017 -t public
 ```
 
@@ -138,7 +140,7 @@ public/                páginas servidas (vira public_html/ no servidor)
   dev/                 painel Dev & IAM (usuários, papéis, auditoria, matriz RBAC, diagnóstico) e cadastro de cursos
   assets/              CSS (tokens, base, app), JS nativo (mapa.js, motion.js), SVG do mapa
 tools/gerar_mapa.php   gera o SVG do Brasil a partir da malha do IBGE
-tests/                 runner mínimo e 53 testes automatizados
+tests/                 runner mínimo e 55 testes automatizados
 data/                  banco SQLite (ignorado pelo Git)
 docs/
   perguntas-projeto.md as quatro respostas e a bibliografia

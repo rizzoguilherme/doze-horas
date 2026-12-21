@@ -134,7 +134,7 @@ layout_inicio('Cursos do estado', 'gestor/index.php');
           <td><span class="modalidade modalidade--<?= e($o['modalidade']) ?>"><?= e(MODALIDADES[$o['modalidade']]) ?></span></td>
           <td class="fraco"><?= e($o['dias']) ?> · <?= e($o['horario']) ?></td>
           <td class="num"><?= $o['estudantes'] ?>/<?= (int) $o['vagas'] ?></td>
-          <td><form method="post" onsubmit="return confirm('Encerrar esta oferta? A unidade deixa de lançar horas neste curso.')"><?= csrf_campo() ?><input type="hidden" name="acao" value="encerrar"><input type="hidden" name="oferta_id" value="<?= (int) $o['id'] ?>"><button class="btn btn--pequeno" type="submit">Encerrar</button></form></td>
+          <td><form method="post" data-confirmar="Encerrar esta oferta? A unidade deixa de lançar horas neste curso."><?= csrf_campo() ?><input type="hidden" name="acao" value="encerrar"><input type="hidden" name="oferta_id" value="<?= (int) $o['id'] ?>"><button class="btn btn--pequeno" type="submit">Encerrar</button></form></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -156,7 +156,7 @@ layout_inicio('Cursos do estado', 'gestor/index.php');
           <td class="num"><?= (int) $t['ofertas'] ?></td>
           <td class="num"><?= (int) $t['certificados'] ?></td>
           <td><?= $ativa ? '<span class="selo selo--ok">Ativo</span>' : '<span class="selo">Desativado</span>' ?></td>
-          <td><form method="post"<?= $ativa ? ' onsubmit="return confirm(\'Desativar este curso? Ele sai do catálogo e não recebe novos lançamentos.\')"' : '' ?>><?= csrf_campo() ?><input type="hidden" name="acao" value="ativar"><input type="hidden" name="trilha_id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="ativa" value="<?= $ativa ? '0' : '1' ?>"><button class="btn btn--pequeno" type="submit"><?= $ativa ? 'Desativar' : 'Reativar' ?></button></form></td>
+          <td><form method="post"<?= $ativa ? ' data-confirmar="Desativar este curso? Ele sai do catálogo e não recebe novos lançamentos."' : '' ?>><?= csrf_campo() ?><input type="hidden" name="acao" value="ativar"><input type="hidden" name="trilha_id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="ativa" value="<?= $ativa ? '0' : '1' ?>"><button class="btn btn--pequeno" type="submit"><?= $ativa ? 'Desativar' : 'Reativar' ?></button></form></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

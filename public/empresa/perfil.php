@@ -4,6 +4,9 @@ exigir('empresa');
 $pdo = app_db();
 $codigo = (string) ($_GET['codigo'] ?? '');
 $perfil = perfil_para_empresa($pdo, empresa_id(), $codigo) ?? nao_encontrado('Perfil não disponível na vitrine.');
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && $perfil['identidade']) {
+    registrar_auditoria($pdo, 'identidade.consultar', $codigo, 'Empresa #' . empresa_id() . ' viu nome e contato');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
@@ -96,7 +99,7 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
           <p class="nota">A pessoa já saiu da unidade. Quem acompanha egressos é o Escritório Social do estado.</p>
         <?php endif; ?>
         <?php if ($perfil['interesse_status'] === 'aceito'): ?>
-          <form method="post" onsubmit="return confirm('Confirmar que a empresa contratou esta pessoa?');"><?= csrf_campo() ?><input type="hidden" name="acao" value="contratar">
+          <form method="post" data-confirmar="Confirmar que a empresa contratou esta pessoa?"><?= csrf_campo() ?><input type="hidden" name="acao" value="contratar">
             <button class="btn btn--acento" type="submit"><?= icone('briefcase') ?>Registrar contratação</button></form>
           <p class="nota">Conta para a cota do Decreto 9.450/2018, se a empresa tiver contrato com a União, e para o indicador público de impacto.</p>
         <?php endif; ?>
