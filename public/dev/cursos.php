@@ -6,10 +6,22 @@ $pdo = app_db();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
-        if (($_POST['acao'] ?? '') === 'especializacao') {
+        $acao = (string) ($_POST['acao'] ?? '');
+        exigir_permissao([
+            'especializacao' => 'especializacao.criar', 'trilha' => 'curso.criar', 'oferta' => 'oferta.criar',
+            'ativar' => 'curso.desativar', 'encerrar' => 'oferta.encerrar',
+        ][$acao] ?? 'acao.desconhecida');
+        if ($acao === 'ativar') {
+            $ativa = ($_POST['ativa'] ?? '') === '1';
+            definir_trilha_ativa($pdo, (int) $_POST['trilha_id'], $ativa);
+            flash($ativa ? 'Curso reativado.' : 'Curso desativado. Ele saiu do catálogo e não recebe novos lançamentos; os certificados continuam válidos.');
+        } elseif ($acao === 'encerrar') {
+            encerrar_oferta($pdo, (int) $_POST['oferta_id']);
+            flash('Oferta encerrada. As horas já lançadas e os certificados continuam valendo.');
+        } elseif ($acao === 'especializacao') {
             criar_especializacao($pdo, (string) $_POST['nome'], (string) $_POST['area'], (string) $_POST['descricao'], (array) ($_POST['trilhas'] ?? []));
             flash('Especialização criada. Ela já aparece no catálogo público.');
-        } elseif (($_POST['acao'] ?? '') === 'trilha') {
+        } elseif ($acao === 'trilha') {
             criar_trilha($pdo, (string) $_POST['nome'], (string) $_POST['habilidade'], (int) $_POST['carga'], (string) $_POST['responsavel'], (string) $_POST['conteudo'], (int) $_POST['instituicao_id']);
             flash('Curso cadastrado. Agora ofereça-o em uma unidade.');
         } else {
@@ -23,7 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $instituicoes = linhas($pdo, 'SELECT id, nome FROM instituicoes ORDER BY nome');
-$trilhas = linhas($pdo, 'SELECT id, nome, carga_horaria FROM trilhas ORDER BY nome');
+$trilhas = linhas($pdo, 'SELECT id, nome, carga_horaria FROM trilhas WHERE ativa = 1 ORDER BY nome');
+$catalogo = linhas($pdo, 'SELECT t.id, t.nome, t.carga_horaria, t.tipo, t.ativa,
+    (SELECT COUNT(*) FROM ofertas o WHERE o.trilha_id = t.id) AS ofertas,
+    (SELECT COUNT(*) FROM certificados c WHERE c.trilha_id = t.id) AS certificados
+    FROM trilhas t ORDER BY t.ativa DESC, t.nome');
 $unidades = linhas($pdo, 'SELECT id, nome, uf FROM unidades ORDER BY uf');
 $ofertas = cursos_oferecidos($pdo);
 
@@ -108,7 +124,7 @@ layout_inicio('Cadastro de cursos', 'dev/cursos.php');
   <h2 id="t-ofertas">Cursos em andamento nas unidades (<?= count($ofertas) ?>)</h2>
   <div class="rolagem">
     <table class="tabela">
-      <thead><tr><th>Unidade</th><th>Curso</th><th>Modalidade</th><th>Agenda</th><th class="num">Estudando / vagas</th></tr></thead>
+      <thead><tr><th>Unidade</th><th>Curso</th><th>Modalidade</th><th>Agenda</th><th class="num">Estudando / vagas</th><th><span class="sr-only">Ação</span></th></tr></thead>
       <tbody>
       <?php foreach ($ofertas as $o): ?>
         <tr>
@@ -117,6 +133,29 @@ layout_inicio('Cadastro de cursos', 'dev/cursos.php');
           <td><span class="modalidade modalidade--<?= e($o['modalidade']) ?>"><?= e(MODALIDADES[$o['modalidade']]) ?></span></td>
           <td class="fraco"><?= e($o['dias']) ?> · <?= e($o['horario']) ?></td>
           <td class="num"><?= $o['estudantes'] ?>/<?= (int) $o['vagas'] ?></td>
+          <td><form method="post" onsubmit="return confirm('Encerrar esta oferta? A unidade deixa de lançar horas neste curso.')"><?= csrf_campo() ?><input type="hidden" name="acao" value="encerrar"><input type="hidden" name="oferta_id" value="<?= (int) $o['id'] ?>"><button class="btn btn--pequeno" type="submit">Encerrar</button></form></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="bloco bloco--espaco" aria-labelledby="t-catalogo">
+  <h2 id="t-catalogo">Cursos cadastrados (<?= count($catalogo) ?>)</h2>
+  <p class="fraco">Curso que deixou de existir é desativado, não apagado: sai do catálogo e das novas ofertas, mas as horas lançadas e os certificados emitidos continuam valendo e verificáveis.</p>
+  <div class="rolagem">
+    <table class="tabela">
+      <thead><tr><th>Curso</th><th class="num">Carga</th><th class="num">Unidades</th><th class="num">Certificados</th><th>Situação</th><th><span class="sr-only">Ação</span></th></tr></thead>
+      <tbody>
+      <?php foreach ($catalogo as $t): $ativa = (bool) $t['ativa']; ?>
+        <tr<?= $ativa ? '' : ' class="fraco"' ?>>
+          <td><?= e($t['nome']) ?></td>
+          <td class="num"><?= $t['tipo'] === 'leitura' ? 'por obra' : (int) $t['carga_horaria'] . 'h' ?></td>
+          <td class="num"><?= (int) $t['ofertas'] ?></td>
+          <td class="num"><?= (int) $t['certificados'] ?></td>
+          <td><?= $ativa ? '<span class="selo selo--ok">Ativo</span>' : '<span class="selo">Desativado</span>' ?></td>
+          <td><form method="post"<?= $ativa ? ' onsubmit="return confirm(\'Desativar este curso? Ele sai do catálogo e não recebe novos lançamentos.\')"' : '' ?>><?= csrf_campo() ?><input type="hidden" name="acao" value="ativar"><input type="hidden" name="trilha_id" value="<?= (int) $t['id'] ?>"><input type="hidden" name="ativa" value="<?= $ativa ? '0' : '1' ?>"><button class="btn btn--pequeno" type="submit"><?= $ativa ? 'Desativar' : 'Reativar' ?></button></form></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

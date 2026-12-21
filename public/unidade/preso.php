@@ -9,7 +9,12 @@ $volta = 'unidade/preso.php?id=' . $id;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
-        switch ($_POST['acao'] ?? '') {
+        $acao = (string) ($_POST['acao'] ?? '');
+        exigir_permissao([
+            'lancar' => 'horas.lancar', 'certificar' => 'certificado.emitir', 'revogar' => 'falta_grave.registrar',
+            'leitura' => 'leitura.registrar', 'saida' => 'saida.registrar', 'vitrine' => 'vitrine.opt_in', 'estornar' => 'registro.estornar',
+        ][$acao] ?? 'acao.desconhecida');
+        switch ($acao) {
             case 'lancar':
                 lancar_horas($pdo, unidade_id(), $id, (int) $_POST['trilha'], (string) $_POST['data'], (float) str_replace(',', '.', (string) $_POST['horas']), hoje());
                 flash('Horas lançadas.');
@@ -30,6 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 registrar_saida($pdo, unidade_id(), $id, (string) $_POST['data'], hoje());
                 flash('Saída registrada. Daqui em diante, o contato com empresas passa pelo Escritório Social do estado.');
                 break;
+            case 'estornar':
+                estornar_registro($pdo, unidade_id(), $id, (string) ($_POST['registro'] ?? ''), (string) ($_POST['motivo'] ?? ''), hoje());
+                flash('Registro estornado. Ele saiu do cálculo e continua no histórico.');
+                break;
             case 'vitrine':
                 $sim = ($_POST['sim'] ?? '') === '1';
                 definir_opt_in($pdo, unidade_id(), $id, $sim);
@@ -42,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirecionar($volta);
 }
 
-$ofertados = array_map('intval', array_column(linhas($pdo, 'SELECT trilha_id FROM ofertas WHERE unidade_id = ?', [unidade_id()]), 'trilha_id'));
+$ofertados = array_map('intval', array_column(linhas($pdo, 'SELECT o.trilha_id FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.unidade_id = ? AND t.ativa = 1', [unidade_id()]), 'trilha_id'));
 // Mostra só cursos da unidade, mais os que a pessoa já cursou (ex.: transferida de outra unidade).
 $trilhas = array_values(array_filter(progresso_trilhas($pdo, $id),
     fn($t) => in_array((int) $t['trilha']['id'], $ofertados, true) || $t['horas_validas'] > 0 || $t['certificado']));
@@ -50,8 +59,17 @@ $trilhasAtivas = array_values(array_filter($trilhas, fn($t) => $t['horas_validas
 $trilhasDisponiveis = array_values(array_filter($trilhas, fn($t) => $t['horas_validas'] <= 0 && !$t['certificado']));
 $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data', [$id]);
 $maxAgora = max_revogavel($preso['dias_remidos'], $preso['dias_revogados']);
-$ultimos = linhas($pdo, 'SELECT l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
-$leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? ORDER BY data DESC, id DESC', [$id]);
+$ultimos = linhas($pdo, 'SELECT l.data, l.horas, l.estorno_motivo, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
+$leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? AND estornado_em IS NULL ORDER BY data DESC, id DESC', [$id]);
+// Registros que ainda podem ser corrigidos: horas de cursos sem certificado e livros, os mais recentes primeiro.
+$corrigiveis = array_merge(
+    array_map(fn($r) => ['ref' => 'h:' . $r['id'], 'texto' => data_br($r['data']) . ' · ' . $r['nome'] . ' · ' . numero((float) $r['horas']) . 'h'],
+        linhas($pdo, 'SELECT l.id, l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id
+            WHERE l.preso_id = ? AND l.estornado_em IS NULL AND NOT EXISTS (SELECT 1 FROM certificados c WHERE c.preso_id = l.preso_id AND c.trilha_id = l.trilha_id)
+            ORDER BY l.data DESC, l.id DESC LIMIT 20', [$id])),
+    array_map(fn($r) => ['ref' => 'l:' . $r['id'], 'texto' => data_br($r['data']) . ' · Livro: ' . $r['obra']],
+        linhas($pdo, 'SELECT id, data, obra FROM leituras WHERE preso_id = ? AND estornado_em IS NULL ORDER BY data DESC, id DESC', [$id])),
+);
 $ofereceLeitura = (bool) linha($pdo, "SELECT o.id FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.unidade_id = ? AND t.tipo = 'leitura'", [unidade_id()]);
 $escritorio = linha($pdo, 'SELECT es.nome, es.contato FROM escritorios_sociais es JOIN unidades u ON u.uf = es.uf WHERE u.id = ?', [unidade_id()]);
 $egressa = $preso['saida'] !== null;
@@ -154,11 +172,28 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
           <thead><tr><th>Data</th><th>Trilha</th><th class="num">Horas</th></tr></thead>
           <tbody>
           <?php foreach ($ultimos as $l): ?>
-            <tr><td class="mono"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?></td><td class="num"><?= numero((float) $l['horas']) ?>h</td></tr>
+            <tr<?= $l['estorno_motivo'] !== null ? ' class="fraco"' : '' ?>><td class="mono"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?><?= $l['estorno_motivo'] !== null ? ' <span class="selo">Estornado: ' . e($l['estorno_motivo']) . '</span>' : '' ?></td><td class="num"><?= $l['estorno_motivo'] !== null ? '<s>' . numero((float) $l['horas']) . 'h</s>' : numero((float) $l['horas']) . 'h' ?></td></tr>
           <?php endforeach; ?>
           </tbody>
         </table>
       </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($corrigiveis): ?>
+    <section class="painel" aria-labelledby="t-corrigir">
+      <h2 id="t-corrigir">Corrigir um registro</h2>
+      <p class="fraco">Lançou errado? O estorno tira o registro do cálculo da remição, mas ele continua no histórico e na auditoria, com o motivo. Horas de curso já certificado não podem ser estornadas.</p>
+      <form class="form" method="post">
+        <?= csrf_campo() ?><input type="hidden" name="acao" value="estornar">
+        <div class="form form--linha">
+          <label class="campo"><span>Registro</span><select name="registro" required>
+            <?php foreach ($corrigiveis as $r): ?><option value="<?= e($r['ref']) ?>"><?= e($r['texto']) ?></option><?php endforeach; ?>
+          </select></label>
+          <label class="campo"><span>Motivo</span><input name="motivo" required minlength="5" placeholder="Lançado na pessoa errada"></label>
+        </div>
+        <div><button class="btn" type="submit">Estornar registro</button></div>
+      </form>
     </section>
     <?php endif; ?>
   </div>

@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
         $acao = (string) ($_POST['acao'] ?? '');
+        exigir_permissao(['vitrine' => 'vitrine.opt_in', 'responder' => 'interesse.responder'][$acao] ?? 'acao.desconhecida');
         if ($acao === 'vitrine') {
             $sim = ($_POST['sim'] ?? '') === '1';
             definir_opt_in_escritorio($pdo, $uf, $id, $sim);
@@ -27,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $trilhas = array_values(array_filter(progresso_trilhas($pdo, $id), fn($t) => $t['horas_validas'] > 0 || $t['certificado']));
-$leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? ORDER BY data DESC, id DESC', [$id]);
+$leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? AND estornado_em IS NULL ORDER BY data DESC, id DESC', [$id]);
 $interesses = linhas($pdo, 'SELECT i.id, i.status, i.criado_em, i.respondido_em, i.contratado_em, e.nome AS empresa_nome, e.setor
     FROM interesses i JOIN empresas e ON e.id = i.empresa_id
     WHERE i.preso_id = ? ORDER BY i.id DESC', [$id]);

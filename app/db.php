@@ -24,6 +24,42 @@ function db(): PDO
     return $pdo;
 }
 
+/** Colunas que vieram depois da primeira versão: [tabela, coluna, definição]. A última serve de sentinela. */
+const COLUNAS_ADICIONADAS = [
+    ['usuarios', 'escritorio_uf', 'CHAR(2) NULL'],
+    ['trilhas', 'tipo', "TEXT NOT NULL DEFAULT 'curso'"],
+    ['presos', 'saida', 'TEXT NULL'],
+    ['empresas', 'contrato_federal', 'INTEGER NOT NULL DEFAULT 0'],
+    ['empresas', 'postos_contrato', 'INTEGER NOT NULL DEFAULT 0'],
+    ['interesses', 'contratado_em', 'TEXT NULL'],
+    ['trilhas', 'ativa', 'INTEGER NOT NULL DEFAULT 1'],
+    ['lancamentos', 'estorno_motivo', 'TEXT NULL'],
+    ['leituras', 'estorno_motivo', 'TEXT NULL'],
+    ['lancamentos', 'estornado_em', 'TEXT NULL'],
+    ['leituras', 'estornado_em', 'TEXT NULL'],
+];
+
+function tem_coluna(PDO $pdo, string $tabela, string $coluna): bool
+{
+    try {
+        $pdo->query("SELECT $coluna FROM $tabela LIMIT 0");
+        return true;
+    } catch (PDOException) {
+        return false;
+    }
+}
+
+/** Atualiza o esquema sem apagar dados: cria tabelas novas e acrescenta colunas que faltam. */
+function atualizar_esquema(PDO $pdo): void
+{
+    [$t, $c] = COLUNAS_ADICIONADAS[array_key_last(COLUNAS_ADICIONADAS)];
+    if (tem_coluna($pdo, $t, $c)) return;
+    migrar($pdo);
+    foreach (COLUNAS_ADICIONADAS as [$tabela, $coluna, $def]) {
+        if (!tem_coluna($pdo, $tabela, $coluna)) $pdo->exec("ALTER TABLE $tabela ADD COLUMN $coluna $def");
+    }
+}
+
 function migrar(PDO $pdo): void
 {
     $sql = file_get_contents(APP_ROOT . '/app/schema.sql');

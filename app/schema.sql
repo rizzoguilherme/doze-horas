@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS trilhas (
     carga_horaria INTEGER NOT NULL,
     -- 'leitura' remite por obra validada (Res. CNJ 391/2021, art. 5º), não por horas.
     tipo TEXT NOT NULL DEFAULT 'curso' CHECK (tipo IN ('curso', 'leitura')),
+    -- Curso desativado sai do catálogo e não recebe lançamento, mas o histórico e os certificados continuam valendo.
+    ativa INTEGER NOT NULL DEFAULT 1,
     responsavel TEXT NOT NULL,
     conteudo TEXT NOT NULL,
     instituicao_id INTEGER NOT NULL REFERENCES instituicoes(id)
@@ -63,7 +65,9 @@ CREATE TABLE IF NOT EXISTS leituras (
     preso_id INTEGER NOT NULL REFERENCES presos(id) ON DELETE CASCADE,
     obra TEXT NOT NULL,
     data TEXT NOT NULL,
-    criado_em TEXT NOT NULL
+    criado_em TEXT NOT NULL,
+    estornado_em TEXT NULL,
+    estorno_motivo TEXT NULL
 );
 
 CREATE TABLE IF NOT EXISTS lancamentos (
@@ -72,7 +76,10 @@ CREATE TABLE IF NOT EXISTS lancamentos (
     trilha_id INTEGER NOT NULL REFERENCES trilhas(id),
     data TEXT NOT NULL,
     horas REAL NOT NULL,
-    criado_em TEXT NOT NULL
+    criado_em TEXT NOT NULL,
+    -- Correção sem apagar: o registro estornado sai do cálculo, mas continua no histórico e na auditoria.
+    estornado_em TEXT NULL,
+    estorno_motivo TEXT NULL
 );
 
 CREATE TABLE IF NOT EXISTS certificados (

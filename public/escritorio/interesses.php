@@ -7,6 +7,7 @@ $escritorio = linha($pdo, 'SELECT * FROM escritorios_sociais WHERE uf = ?', [$uf
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
+    exigir_permissao('interesse.responder');
     try {
         $aceito = ($_POST['resposta'] ?? '') === 'aceito';
         responder_interesse_escritorio($pdo, $uf, (int) $_POST['interesse'], $aceito, hoje());

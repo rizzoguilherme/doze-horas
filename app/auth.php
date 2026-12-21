@@ -17,7 +17,7 @@ function permissoes_iam(): array
         'unidade' => [
             'rotulo' => 'Unidade prisional',
             'escopo' => 'Apenas pessoas e interesses da própria unidade',
-            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'leitura.registrar', 'falta_grave.registrar', 'saida.registrar', 'vitrine.opt_in', 'interesse.responder'],
+            'permissoes' => ['preso.cadastrar', 'horas.lancar', 'certificado.emitir', 'leitura.registrar', 'registro.estornar', 'falta_grave.registrar', 'saida.registrar', 'vitrine.opt_in', 'interesse.responder'],
         ],
         'empresa' => [
             'rotulo' => 'Empresa parceira',
@@ -31,8 +31,8 @@ function permissoes_iam(): array
         ],
         'dev' => [
             'rotulo' => 'Desenvolvedor / Admin IAM',
-            'escopo' => 'Gestão de acessos (IAM), papéis, diagnóstico e restauração da demo',
-            'permissoes' => ['iam.listar', 'iam.criar', 'iam.alterar_papel', 'ambiente.diagnosticar', 'demo.restaurar'],
+            'escopo' => 'Gestão de acessos (IAM), catálogo de cursos, diagnóstico e restauração da demo',
+            'permissoes' => ['iam.listar', 'iam.criar', 'iam.alterar_papel', 'curso.criar', 'curso.desativar', 'oferta.criar', 'oferta.encerrar', 'especializacao.criar', 'ambiente.diagnosticar', 'demo.restaurar'],
         ],
     ];
 }
@@ -43,6 +43,15 @@ function pode(string $permissao): bool
     if (!$p) return false;
     $matriz = permissoes_iam();
     return in_array($permissao, $matriz[$p]['permissoes'] ?? [], true);
+}
+
+/** Barra a ação quando o papel da sessão não tem a permissão na matriz IAM. */
+function exigir_permissao(string $permissao): void
+{
+    if (!pode($permissao)) {
+        http_response_code(403);
+        exit('Seu perfil não tem permissão para esta ação.');
+    }
 }
 
 function destino_inicial(?string $papel): string
@@ -134,23 +143,14 @@ function agora_br(): string
     return (new DateTimeImmutable('now', new DateTimeZone('America/Sao_Paulo')))->format('Y-m-d H:i:s');
 }
 
-/** Banco da aplicação; cria ou atualiza esquema e semeia na primeira visita. */
+/** Banco da aplicação: semeia a demonstração só no banco vazio; nos demais, atualiza o esquema sem apagar nada. */
 function app_db(): PDO
 {
     $pdo = db();
-    try {
-        $pdo->query('SELECT 1 FROM presos LIMIT 1');
-        $pdo->query('SELECT email, senha_hash, escritorio_uf FROM usuarios LIMIT 1');
-        $pdo->query('SELECT 1 FROM auditoria LIMIT 1');
-        $pdo->query('SELECT 1 FROM ofertas LIMIT 1');
-        $pdo->query('SELECT 1 FROM especializacao_trilhas LIMIT 1');
-        $pdo->query('SELECT tipo FROM trilhas LIMIT 1');
-        $pdo->query('SELECT saida FROM presos LIMIT 1');
-        $pdo->query('SELECT contrato_federal FROM empresas LIMIT 1');
-        $pdo->query('SELECT contratado_em FROM interesses LIMIT 1');
-        $pdo->query('SELECT 1 FROM leituras, escritorios_sociais LIMIT 1');
-    } catch (PDOException) {
+    if (!tem_coluna($pdo, 'usuarios', 'id')) {
         restaurar_demo($pdo);
+        return $pdo;
     }
+    atualizar_esquema($pdo);
     return $pdo;
 }

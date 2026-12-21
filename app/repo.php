@@ -24,7 +24,7 @@ function executar(PDO $pdo, string $sql, array $p = []): void
 
 function lancamentos_do_preso(PDO $pdo, int $presoId): array
 {
-    return linhas($pdo, 'SELECT id, trilha_id, data, horas FROM lancamentos WHERE preso_id = ? ORDER BY id', [$presoId]);
+    return linhas($pdo, 'SELECT id, trilha_id, data, horas FROM lancamentos WHERE preso_id = ? AND estornado_em IS NULL ORDER BY id', [$presoId]);
 }
 
 /** Horas válidas, remição, revogações e certificados de um preso (linha de `presos`). */
@@ -55,7 +55,7 @@ function resumo_preso(PDO $pdo, array $preso): array
 /** Datas das obras lidas e validadas, opcionalmente até uma data. */
 function datas_de_leitura(PDO $pdo, int $presoId, ?string $ateData = null): array
 {
-    return array_column(linhas($pdo, 'SELECT data FROM leituras WHERE preso_id = ? AND (? IS NULL OR data <= ?) ORDER BY data',
+    return array_column(linhas($pdo, 'SELECT data FROM leituras WHERE preso_id = ? AND estornado_em IS NULL AND (? IS NULL OR data <= ?) ORDER BY data',
         [$presoId, $ateData, $ateData]), 'data');
 }
 
@@ -92,14 +92,15 @@ function exigir_preso(PDO $pdo, int $unidadeId, int $presoId): array
 function lancar_horas(PDO $pdo, int $unidadeId, int $presoId, int $trilhaId, string $data, float $horas, string $hoje): void
 {
     exigir_presa(exigir_preso($pdo, $unidadeId, $presoId));
-    $trilha = linha($pdo, 'SELECT tipo FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Trilha inexistente.');
+    $trilha = linha($pdo, 'SELECT tipo, ativa FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Trilha inexistente.');
+    if (!(int) $trilha['ativa']) throw new DomainException('Este curso foi desativado e não recebe novos lançamentos.');
     if ($trilha['tipo'] === 'leitura') {
         throw new DomainException('A leitura remite por obra validada, não por horas. Registre a obra em "Remição pela leitura".');
     }
     if (!linha($pdo, 'SELECT id FROM ofertas WHERE unidade_id = ? AND trilha_id = ?', [$unidadeId, $trilhaId])) {
         throw new DomainException('Este curso não é oferecido nesta unidade.');
     }
-    $noDia = (float) linha($pdo, 'SELECT COALESCE(SUM(horas), 0) AS s FROM lancamentos WHERE preso_id = ? AND data = ?', [$presoId, $data])['s'];
+    $noDia = (float) linha($pdo, 'SELECT COALESCE(SUM(horas), 0) AS s FROM lancamentos WHERE preso_id = ? AND data = ? AND estornado_em IS NULL', [$presoId, $data])['s'];
     if ($erro = validar_lancamento($horas, $data, $noDia, $hoje)) {
         throw new DomainException($erro);
     }
@@ -154,7 +155,7 @@ function registrar_revogacao(PDO $pdo, int $unidadeId, int $presoId, string $pro
         throw new DomainException("A falta grave revoga no máximo 1/3 do tempo remido (LEP art. 127). Máximo permitido agora: $max dia(s).");
     }
     executar($pdo, 'INSERT INTO revogacoes (preso_id, processo, data, dias, criado_em) VALUES (?, ?, ?, ?, ?)',
-        [$presoId, trim($processo), $data, $dias, date('Y-m-d')]);
+        [$presoId, trim($processo), $data, $dias, hoje()]);
     registrar_auditoria($pdo, 'falta_grave.registrar', "preso#$presoId", "$dias dia(s) revogado(s) · Processo " . trim($processo));
 }
 
@@ -290,8 +291,8 @@ function extrato_vep(PDO $pdo, int $unidadeId, int $presoId): ?array
     $unidade = linha($pdo, 'SELECT * FROM unidades WHERE id = ?', [$unidadeId]);
     $trilhas = progresso_trilhas($pdo, $presoId);
     $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data, id', [$presoId]);
-    $lancamentos = linhas($pdo, 'SELECT l.data, l.horas, t.nome AS trilha_nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data, l.id', [$presoId]);
-    $leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? ORDER BY data, id', [$presoId]);
+    $lancamentos = linhas($pdo, 'SELECT l.data, l.horas, t.nome AS trilha_nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? AND l.estornado_em IS NULL ORDER BY l.data, l.id', [$presoId]);
+    $leituras = linhas($pdo, 'SELECT obra, data FROM leituras WHERE preso_id = ? AND estornado_em IS NULL ORDER BY data, id', [$presoId]);
     $residuoHoras = round(fmod((float) $preso['horas_validas'], 12.0), 1);
     $payload = json_encode([$preso['id'], $preso['horas_validas'], $preso['dias_liquidos'], $lancamentos, $revogacoes, $leituras]);
     $hash = 'EXT-' . strtoupper(substr(hash('sha256', (string) $payload), 0, 8));
@@ -517,7 +518,9 @@ function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidad
 {
     if (!isset(MODALIDADES[$modalidade])) throw new DomainException('Modalidade inválida.');
     if ($vagas < 1 || trim($dias) === '' || trim($horario) === '') throw new DomainException('Informe dias, horário e vagas.');
-    $tipo = linha($pdo, 'SELECT tipo FROM trilhas WHERE id = ?', [$trilhaId])['tipo'] ?? throw new DomainException('Curso inválido.');
+    $t = linha($pdo, 'SELECT tipo, ativa FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Curso inválido.');
+    if (!(int) $t['ativa']) throw new DomainException('Este curso está desativado. Reative-o antes de ofertar.');
+    $tipo = $t['tipo'];
     if (($tipo === 'leitura') !== ($modalidade === 'leitura')) {
         throw new DomainException('A modalidade "leitura" é só para o projeto de remição pela leitura.');
     }
@@ -535,10 +538,11 @@ function cursos_oferecidos(PDO $pdo, ?string $uf = null): array
     $sql = 'SELECT o.*, t.nome AS trilha_nome, t.habilidade, t.carga_horaria, t.tipo, t.conteudo, t.responsavel, i.nome AS instituicao_nome,
             u.nome AS unidade_nome, u.uf, u.cidade,
             (SELECT COUNT(DISTINCT l.preso_id) FROM lancamentos l JOIN presos p ON p.id = l.preso_id
-              WHERE l.trilha_id = o.trilha_id AND p.unidade_id = o.unidade_id) AS estudantes
-        FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id JOIN instituicoes i ON i.id = t.instituicao_id JOIN unidades u ON u.id = o.unidade_id';
+              WHERE l.trilha_id = o.trilha_id AND p.unidade_id = o.unidade_id AND l.estornado_em IS NULL) AS estudantes
+        FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id JOIN instituicoes i ON i.id = t.instituicao_id JOIN unidades u ON u.id = o.unidade_id
+        WHERE t.ativa = 1';
     $p = [];
-    if ($uf) { $sql .= ' WHERE u.uf = ?'; $p[] = $uf; }
+    if ($uf) { $sql .= ' AND u.uf = ?'; $p[] = $uf; }
     $linhas = linhas($pdo, $sql . ' ORDER BY u.uf, u.nome, t.nome', $p);
     foreach ($linhas as &$l) $l['estudantes'] = (int) $l['estudantes'];
     return $linhas;
@@ -579,7 +583,7 @@ function especializacoes(PDO $pdo): array
 function especializacoes_do_preso(PDO $pdo, int $presoId): array
 {
     $cert = array_map('intval', array_column(linhas($pdo, 'SELECT trilha_id FROM certificados WHERE preso_id = ?', [$presoId]), 'trilha_id'));
-    $estudou = array_map('intval', array_column(linhas($pdo, 'SELECT DISTINCT trilha_id FROM lancamentos WHERE preso_id = ?', [$presoId]), 'trilha_id'));
+    $estudou = array_map('intval', array_column(linhas($pdo, 'SELECT DISTINCT trilha_id FROM lancamentos WHERE preso_id = ? AND estornado_em IS NULL', [$presoId]), 'trilha_id'));
     $saida = [];
     foreach (especializacoes($pdo) as $e) {
         $ids = array_map('intval', array_column($e['trilhas'], 'id'));
@@ -718,4 +722,49 @@ function definir_opt_in_escritorio(PDO $pdo, string $uf, int $presoId, bool $sim
     if (!$p) throw new DomainException('Pessoa egressa não encontrada neste Escritório Social.');
     executar($pdo, 'UPDATE presos SET opt_in_vitrine = ? WHERE id = ?', [$sim ? 1 : 0, $presoId]);
     registrar_auditoria($pdo, 'vitrine.opt_in', $p['codigo_perfil'], $sim ? "Escritório Social ($uf): autorizou perfil na vitrine" : "Escritório Social ($uf): retirou perfil da vitrine");
+}
+
+/**
+ * Corrige um registro errado sem apagar: o lançamento de horas (h:ID) ou o livro (l:ID) fica marcado como
+ * estornado, com motivo, sai do cálculo da remição e continua no histórico e na auditoria.
+ */
+function estornar_registro(PDO $pdo, int $unidadeId, int $presoId, string $ref, string $motivo, string $hoje): void
+{
+    exigir_preso($pdo, $unidadeId, $presoId);
+    $motivo = trim(preg_replace('/\s+/', ' ', $motivo) ?? '');
+    if (mb_strlen($motivo) < 5) throw new DomainException('Explique o motivo do estorno (pelo menos 5 caracteres).');
+    if (!preg_match('/^([hl]):(\d+)$/', $ref, $m)) throw new DomainException('Escolha o registro que será estornado.');
+    [$tabela, $id] = [$m[1] === 'h' ? 'lancamentos' : 'leituras', (int) $m[2]];
+    $reg = linha($pdo, "SELECT * FROM $tabela WHERE id = ? AND preso_id = ? AND estornado_em IS NULL", [$id, $presoId])
+        ?? throw new DomainException('Registro não encontrado ou já estornado.');
+    if ($tabela === 'lancamentos' && linha($pdo, 'SELECT id FROM certificados WHERE preso_id = ? AND trilha_id = ?', [$presoId, $reg['trilha_id']])) {
+        throw new DomainException('Esse curso já tem certificado emitido. As horas dele não podem ser estornadas.');
+    }
+    $pdo->beginTransaction();
+    executar($pdo, "UPDATE $tabela SET estornado_em = ?, estorno_motivo = ? WHERE id = ?", [$hoje, $motivo, $id]);
+    $r = resumo_preso($pdo, linha($pdo, 'SELECT * FROM presos WHERE id = ?', [$presoId]));
+    if ($r['dias_revogados'] > intdiv($r['dias_remidos'], 3)) {
+        $pdo->rollBack();
+        throw new DomainException('O estorno deixaria a falta grave acima de 1/3 do tempo remido (LEP art. 127). Fale com a VEP antes.');
+    }
+    $o_que = $tabela === 'lancamentos' ? sprintf('%.1fh em %s', $reg['horas'], $reg['data']) : 'Livro "' . $reg['obra'] . '"';
+    registrar_auditoria($pdo, $tabela === 'lancamentos' ? 'horas.estornar' : 'leitura.estornar', "preso#$presoId", "$o_que estornado: $motivo");
+    $pdo->commit();
+}
+
+/** Desativa ou reativa um curso. Desativado, sai do catálogo e não recebe lançamentos; certificados seguem válidos. */
+function definir_trilha_ativa(PDO $pdo, int $trilhaId, bool $ativa): void
+{
+    $t = linha($pdo, 'SELECT nome FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Curso inexistente.');
+    executar($pdo, 'UPDATE trilhas SET ativa = ? WHERE id = ?', [$ativa ? 1 : 0, $trilhaId]);
+    registrar_auditoria($pdo, $ativa ? 'curso.reativar' : 'curso.desativar', "trilha#$trilhaId", $t['nome']);
+}
+
+/** A unidade deixa de oferecer o curso. As horas já lançadas e os certificados continuam valendo. */
+function encerrar_oferta(PDO $pdo, int $ofertaId): void
+{
+    $o = linha($pdo, 'SELECT o.unidade_id, t.nome FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.id = ?', [$ofertaId])
+        ?? throw new DomainException('Oferta não encontrada.');
+    executar($pdo, 'DELETE FROM ofertas WHERE id = ?', [$ofertaId]);
+    registrar_auditoria($pdo, 'oferta.encerrar', 'unidade#' . $o['unidade_id'], $o['nome']);
 }

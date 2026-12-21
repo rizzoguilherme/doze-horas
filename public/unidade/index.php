@@ -5,6 +5,7 @@ $pdo = app_db();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'cadastrar') {
     csrf_ok();
+    exigir_permissao('preso.cadastrar');
     try {
         $novo = cadastrar_preso($pdo, unidade_id(), (string) ($_POST['nome_ficticio'] ?? ''), isset($_POST['opt_in_vitrine']));
         flash('Pessoa cadastrada com perfil anônimo ' . $novo['codigo_perfil'] . '.');

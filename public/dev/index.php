@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $acao = (string) ($_POST['acao'] ?? '');
         [$papelAlvo, $uId, $eId, $esUf] = parse_escopo_iam((string) ($_POST['escopo'] ?? ''));
+        exigir_permissao(['criar_usuario' => 'iam.criar', 'alterar_papel' => 'iam.alterar_papel'][$acao] ?? 'acao.desconhecida');
         if ($acao === 'criar_usuario') {
             criar_usuario_iam($pdo, (string) ($_POST['nome'] ?? ''), (string) ($_POST['email'] ?? ''), (string) ($_POST['senha'] ?? ''), $papelAlvo, $uId, $eId, $esUf);
             flash('Usuário criado no IAM.');

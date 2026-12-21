@@ -490,3 +490,79 @@ function test_escritorio_social_login_e_acompanhamento(): void
     eq('MG', escritorio_uf());
     sair();
 }
+
+function test_estorno_tira_do_calculo_e_guarda_historico(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    $id = (int) $pdo->query('SELECT MAX(id) FROM lancamentos')->fetchColumn();
+    lanca(fn() => estornar_registro($pdo, $c['unidadeA'], $c['presoA'], "h:$id", 'ok', HOJE), DomainException::class);
+    lanca(fn() => estornar_registro($pdo, $c['unidadeB'], $c['presoA'], "h:$id", 'Pessoa errada', HOJE), DomainException::class);
+    estornar_registro($pdo, $c['unidadeA'], $c['presoA'], "h:$id", 'Lançado na pessoa errada', HOJE);
+    $r = resumo_preso($pdo, linha($pdo, 'SELECT * FROM presos WHERE id = ?', [$c['presoA']]));
+    eq(8.0, $r['horas_validas'], 'estornado sai do cálculo');
+    eq(3, (int) $pdo->query('SELECT COUNT(*) FROM lancamentos')->fetchColumn(), 'registro continua no banco');
+    eq('horas.estornar', $pdo->query('SELECT acao FROM auditoria ORDER BY id DESC LIMIT 1')->fetchColumn());
+    lanca(fn() => estornar_registro($pdo, $c['unidadeA'], $c['presoA'], "h:$id", 'De novo', HOJE), DomainException::class);
+    // Depois do estorno, o dia volta a aceitar 4h.
+    lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], '2026-11-03', 4, HOJE);
+}
+
+function test_estorno_bloqueado_com_certificado_ou_falta_grave(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    lanca(fn() => estornar_registro($pdo, $c['unidadeA'], $c['presoA'], 'h:1', 'Erro de digitação', HOJE), DomainException::class);
+
+    cenario_leitura($pdo, $c);
+    registrar_leitura($pdo, $c['unidadeA'], $c['presoA'], 'Dom Casmurro', '2026-11-10', HOJE);
+    registrar_revogacao($pdo, $c['unidadeA'], $c['presoA'], '0001', '2026-11-20', 1);
+    $leitura = (int) $pdo->query('SELECT id FROM leituras')->fetchColumn();
+    // 5 dias remidos, 1 revogado: sem o livro sobra 1 dia, e 1 revogado passaria de 1/3.
+    lanca(fn() => estornar_registro($pdo, $c['unidadeA'], $c['presoA'], "l:$leitura", 'Relatório não validado', HOJE), DomainException::class);
+    eq(null, $pdo->query('SELECT estornado_em FROM leituras')->fetchColumn(), 'rollback mantém o livro');
+}
+
+function test_curso_desativado_some_do_catalogo_e_nao_recebe_horas(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 3);
+    $codigo = emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_trilha_ativa($pdo, $c['trilha'], false);
+    eq(0, count(cursos_oferecidos($pdo)), 'fora do catálogo');
+    lanca(fn() => lancar_horas($pdo, $c['unidadeB'], $c['presoB'], $c['trilha'], '2026-11-01', 4, HOJE), DomainException::class);
+    eq(true, verificar_certificado($pdo, $codigo) !== null, 'certificado segue verificável');
+    definir_trilha_ativa($pdo, $c['trilha'], true);
+    eq(2, count(cursos_oferecidos($pdo)), 'reativado');
+    $oferta = (int) $pdo->query('SELECT id FROM ofertas WHERE unidade_id = 2')->fetchColumn();
+    encerrar_oferta($pdo, $oferta);
+    lanca(fn() => lancar_horas($pdo, $c['unidadeB'], $c['presoB'], $c['trilha'], '2026-11-01', 4, HOJE), DomainException::class);
+}
+
+function test_atualizar_esquema_preserva_dados(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    lancar_dias($pdo, $c, 2);
+    $pdo->exec('ALTER TABLE lancamentos DROP COLUMN estornado_em');
+    $pdo->exec('ALTER TABLE leituras DROP COLUMN estornado_em');
+    atualizar_esquema($pdo);
+    eq(true, tem_coluna($pdo, 'lancamentos', 'estornado_em'), 'coluna recriada');
+    eq(2, (int) $pdo->query('SELECT COUNT(*) FROM lancamentos')->fetchColumn(), 'lançamentos preservados');
+}
+
+function test_matriz_iam_cobre_permissoes_usadas_nas_telas(): void
+{
+    $usadas = [];
+    foreach (glob(APP_ROOT . '/public/{,*/}*.php', GLOB_BRACE) as $f) {
+        preg_match_all("/'([a-z_]+\\.[a-z_]+)'/", (string) file_get_contents($f), $m);
+        if (str_contains((string) file_get_contents($f), 'exigir_permissao')) $usadas = array_merge($usadas, $m[1]);
+    }
+    $todas = array_merge(...array_column(permissoes_iam(), 'permissoes'));
+    $faltando = array_diff(array_unique(array_filter($usadas, fn($p) => preg_match('/^[a-z_]+\.(?!php$)[a-z_]+$/', $p) && $p !== 'acao.desconhecida')), $todas);
+    eq([], array_values($faltando), 'permissão usada sem estar na matriz');
+}

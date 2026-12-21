@@ -7,6 +7,7 @@ $perfil = perfil_para_empresa($pdo, empresa_id(), $codigo) ?? nao_encontrado('Pe
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
+    exigir_permissao(($_POST['acao'] ?? '') === 'contratar' ? 'contratacao.registrar' : 'interesse.manifestar');
     try {
         if (($_POST['acao'] ?? '') === 'contratar') {
             registrar_contratacao($pdo, empresa_id(), $codigo, hoje());
