@@ -45,7 +45,7 @@ layout_inicio('Remição pelo estudo e pela leitura, ponte para o emprego', '', 
 ?>
 <div class="inicio">
   <h1>Doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.</h1>
-  <p class="inicio__frase">A unidade lança as horas de estudo (12h = 1 dia) e os livros validados (4 dias por livro), o certificado prova o curso e a empresa vê o perfil sem saber o nome.</p>
+  <p class="inicio__frase">Estudo e leitura viram dias a menos de pena, com certificado que qualquer pessoa confere e um perfil anônimo para quem quer contratar.</p>
   <div class="acoes">
     <a class="btn btn--acento" href="<?= url($ctaHref) ?>"><?= e($ctaTexto) ?></a>
     <a class="btn" href="<?= url('verificar.php') ?>">Verificar certificado</a>
