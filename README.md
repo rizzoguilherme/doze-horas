@@ -5,7 +5,7 @@
 **Participante:** Guilherme Rizzo  
 **Área de atuação:** Full Stack  
 **Formato da entrega:** Aplicação web  
-**Pitch:** [vídeo de 1min12 no YouTube](https://youtu.be/jdZlXx8ng9M) e descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
+**Pitch:** [vídeo de 1min12 no YouTube](https://youtu.be/XHuolrH-6qs) e descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
 **Perfil para divulgação em caso de premiação:** https://github.com/rizzoguilherme
 
 ## Sobre o projeto
@@ -20,8 +20,9 @@ Quem usa: a equipe da unidade prisional (cadastra as pessoas e lança as horas),
 
 ## Acesso à entrega
 
-- **Aplicação na HostGator:** https://guilhermerizzo1796816728241.0541582.meusitehostgator.com.br
-- **Código-fonte:** https://github.com/rizzoguilherme/doze-horas
+Aplicação na HostGator: https://guilhermerizzo1796816728241.0541582.meusitehostgator.com.br
+
+**Código-fonte, quando aplicável:** https://github.com/rizzoguilherme/doze-horas
 
 ## Versão entregue
 
@@ -86,7 +87,9 @@ Abra http://localhost:8017. Na primeira visita o banco `data/doze.sqlite` é cri
 
 Para regerar o mapa a partir do IBGE (opcional, precisa de internet): `php tools/gerar_mapa.php`.
 
-## Percurso para avaliação (60 segundos)
+## Percurso para avaliação
+
+Leva cerca de 60 segundos.
 
 Todos os dados são **fictícios**: pessoas, unidades, empresas, instituições e números. Só a malha do mapa (IBGE) e as regras legais são reais. A senha padrão de todas as contas demo é **`demo123`** (e a tela de entrada também oferece botões de acesso rápido em 1 clique).
 
@@ -169,3 +172,8 @@ Consulte o documento de [entendimento do projeto](docs/perguntas-projeto.md), co
 - A cota do Decreto 9.450/2018 conta só as contratações registradas aqui; o decreto permite dispensa quando a contratação é inviável (art. 5º, §4º), e isso fica com o órgão contratante.
 - O Selo Resgata (Senappen) é só citado. Os critérios e os prazos mudam a cada ciclo, por portaria, e não foram automatizados.
 - Próximos passos: assinatura digital ICP-Brasil no extrato VEP, integração via API com o SEEU, cursos de instituições reais como o Sebrae e o Senai no catálogo e piloto com uma unidade real, uma instituição de ensino parceira e o Escritório Social do estado.
+
+## Materiais complementares — opcional
+
+- Vídeo de pitch: https://youtu.be/XHuolrH-6qs (roteiro e legenda em [docs/video/](docs/video/))
+- Design system: [docs/design-system.md](docs/design-system.md)

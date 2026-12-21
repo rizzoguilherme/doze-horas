@@ -90,9 +90,9 @@ A interface marca tudo como "Dados fictícios". Os contatos usam o domínio rese
 
 ## 4. Faça o pitch do seu projeto
 
-**Vídeo (1min12):** https://youtu.be/jdZlXx8ng9M
-
 **Resposta:**
+
+**Vídeo (1min12, YouTube não listado):** https://youtu.be/XHuolrH-6qs. Abaixo, o mesmo pitch em descritivo com prints.
 
 **O problema.** Um em cada três egressos volta ao sistema prisional em até cinco anos (B3). A lei já premia quem estuda e quem lê na prisão: cada 12 horas de estudo valem um dia a menos de pena (B1) e cada livro validado por comissão desconta quatro dias, até 48 dias por ano (B2). Na saída, porém, o que a pessoa aprendeu não vale como prova, e o estigma fala mais alto: só 10,3% dos egressos acompanhados em Minas Gerais tinham carteira assinada (B6).
 
