@@ -1,0 +1,111 @@
+1
+00:00:00,300 --> 00:00:02,628
+Um em cada três egressos volta ao sistema
+
+2
+00:00:02,628 --> 00:00:04,218
+prisional em até cinco anos.
+
+3
+00:00:04,218 --> 00:00:07,421
+Em Minas Gerais, só um em cada dez egressos
+
+4
+00:00:07,421 --> 00:00:09,836
+acompanhados tinha carteira assinada.
+
+5
+00:00:10,633 --> 00:00:12,747
+A lei já premia quem estuda e quem lê na
+
+6
+00:00:12,747 --> 00:00:15,321
+prisão: doze horas de estudo valem um dia a
+
+7
+00:00:15,321 --> 00:00:17,700
+menos de pena, e cada livro validado desconta
+
+8
+00:00:17,700 --> 00:00:20,490
+quatro dias. Mas esse esforço quase nunca
+
+9
+00:00:20,490 --> 00:00:22,558
+vira prova para quem contrata.
+
+10
+00:00:23,367 --> 00:00:26,387
+No Doze Horas, o gestor do estado oferta os
+
+11
+00:00:26,387 --> 00:00:27,572
+cursos nas unidades.
+
+12
+00:00:27,572 --> 00:00:31,007
+A unidade lança as horas e os livros lidos, e
+
+13
+00:00:31,007 --> 00:00:33,554
+o sistema aplica o teto de quatro horas por
+
+14
+00:00:33,554 --> 00:00:36,402
+dia e o limite de um terço na falta grave.
+
+15
+00:00:37,581 --> 00:00:40,037
+Ao fim do curso sai um certificado com código
+
+16
+00:00:40,037 --> 00:00:42,672
+público e QR Code, e todo mês o relatório
+
+17
+00:00:42,672 --> 00:00:45,371
+para a Vara de Execuções Penais fica pronto.
+
+18
+00:00:46,167 --> 00:00:48,917
+A empresa vê a habilidade e as horas, nunca o
+
+19
+00:00:48,917 --> 00:00:52,108
+nome nem a pena. A identidade só aparece se a
+
+20
+00:00:52,108 --> 00:00:54,735
+pessoa aceitar, e cada aceite e cada acesso
+
+21
+00:00:54,735 --> 00:00:57,324
+ficam registrados, como pede a LGPD.
+
+22
+00:00:58,457 --> 00:01:00,683
+Depois da saída, o Escritório Social do
+
+23
+00:01:00,683 --> 00:01:02,567
+estado continua o acompanhamento.
+
+24
+00:01:02,567 --> 00:01:05,079
+E qualquer pessoa confere o certificado pelo
+
+25
+00:01:05,079 --> 00:01:05,536
+celular.
+
+26
+00:01:06,333 --> 00:01:08,927
+Doze Horas: cada hora de estudo vira um dia a
+
+27
+00:01:08,927 --> 00:01:10,718
+menos de pena, e um ponto a mais de
+
+28
+00:01:10,718 --> 00:01:11,517
+confiança.

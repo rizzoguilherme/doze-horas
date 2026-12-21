@@ -1,0 +1,7 @@
+Um em cada três egressos volta ao sistema prisional em até cinco anos. Em Minas Gerais, só um em cada dez egressos acompanhados tinha carteira assinada.
+A lei já premia quem estuda e quem lê na prisão: doze horas de estudo valem um dia a menos de pena, e cada livro validado desconta quatro dias. Mas esse esforço quase nunca vira prova para quem contrata.
+No Doze Horas, o gestor do estado oferta os cursos nas unidades. A unidade lança as horas e os livros lidos, e o sistema aplica o teto de quatro horas por dia e o limite de um terço na falta grave.
+Ao fim do curso sai um certificado com código público e QR Code, e todo mês o relatório para a Vara de Execuções Penais fica pronto.
+A empresa vê a habilidade e as horas, nunca o nome nem a pena. A identidade só aparece se a pessoa aceitar, e cada aceite e cada acesso ficam registrados, como pede a LGPD.
+Depois da saída, o Escritório Social do estado continua o acompanhamento. E qualquer pessoa confere o certificado pelo celular.
+Doze Horas: cada hora de estudo vira um dia a menos de pena, e um ponto a mais de confiança.

@@ -5,7 +5,7 @@
 **Participante:** Guilherme Rizzo  
 **Área de atuação:** Full Stack  
 **Formato da entrega:** Aplicação web  
-**Pitch:** descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
+**Pitch:** [vídeo de 1min12 no YouTube](https://youtu.be/jdZlXx8ng9M) e descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
 **Perfil para divulgação em caso de premiação:** https://github.com/rizzoguilherme
 
 ## Sobre o projeto
@@ -146,7 +146,7 @@ docs/
   perguntas-projeto.md as quatro respostas e a bibliografia
   design-system.md     direção visual, tokens e padrões de interface
   imagens/             prints do site no ar
-  video/               roteiro do vídeo de pitch
+  video/               roteiro e legenda do vídeo de pitch
   superpowers/         design e plano de implementação
 ```
 
