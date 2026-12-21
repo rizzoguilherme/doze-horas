@@ -34,7 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirecionar($volta);
 }
 
-$trilhas = progresso_trilhas($pdo, $id);
+$ofertados = array_map('intval', array_column(linhas($pdo, 'SELECT trilha_id FROM ofertas WHERE unidade_id = ?', [unidade_id()]), 'trilha_id'));
+// Mostra só cursos da unidade, mais os que a pessoa já cursou (ex.: transferida de outra unidade).
+$trilhas = array_values(array_filter(progresso_trilhas($pdo, $id),
+    fn($t) => in_array((int) $t['trilha']['id'], $ofertados, true) || $t['horas_validas'] > 0 || $t['certificado']));
 $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data', [$id]);
 $maxAgora = max_revogavel($preso['dias_remidos'], $preso['dias_revogados']);
 $ultimos = linhas($pdo, 'SELECT l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
@@ -119,7 +122,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
         <?= csrf_campo() ?><input type="hidden" name="acao" value="lancar">
         <label class="campo"><span>Trilha</span>
           <select name="trilha" required>
-            <?php foreach ($trilhas as $t): ?><option value="<?= (int) $t['trilha']['id'] ?>"><?= e($t['trilha']['nome']) ?></option><?php endforeach; ?>
+            <?php foreach ($trilhas as $t): if (!in_array((int) $t['trilha']['id'], $ofertados, true) || $t['certificado']) continue; ?><option value="<?= (int) $t['trilha']['id'] ?>"><?= e($t['trilha']['nome']) ?></option><?php endforeach; ?>
           </select>
         </label>
         <div class="form form--linha">

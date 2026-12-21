@@ -19,7 +19,7 @@ layout_inicio('Verificar certificado', 'verificar.php');
 <div class="cabeca">
   <div>
     <h1>Verificar certificado</h1>
-    <p>Confira se um certificado de horas de estudo foi emitido no Doze Horas. A consulta mostra a trilha, a carga horária e a unidade — nunca o nome da pessoa.</p>
+    <p>Confira se um certificado de horas de estudo foi emitido no Doze Horas. A consulta mostra a trilha, a carga horária e a unidade. O nome da pessoa não aparece.</p>
   </div>
 </div>
 

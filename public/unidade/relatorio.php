@@ -53,7 +53,7 @@ layout_inicio('Relatório mensal VEP · ' . $nomeMes($mes), 'unidade/index.php')
     <div><span class="numero"><?= numero($t['dias_saldo']) ?></span><span class="fraco">saldo acumulado a homologar</span></div>
   </section>
 
-  <p class="nota">O art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou e as horas. Aqui o relatório sai pronto no primeiro dia do mês seguinte, calculado dos lançamentos diários, em vez de chegar semestralmente.</p>
+  <p class="nota">O art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou e as horas. Aqui o relatório sai pronto no primeiro dia do mês seguinte, calculado a partir dos lançamentos diários, sem esperar o fechamento do semestre.</p>
 
   <section class="bloco" aria-labelledby="t-rel">
     <h2 id="t-rel">Relação nominal (<?= count($r['linhas']) ?> pessoas)</h2>

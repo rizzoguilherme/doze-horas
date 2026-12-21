@@ -133,7 +133,7 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
 <section id="como" class="como" aria-labelledby="t-como">
   <div class="como__topo">
     <h2 id="t-como">Como funciona</h2>
-    <p class="fraco">Três etapas entre o registro educacional na unidade e a oportunidade de trabalho, preservando a identidade até o aceite.</p>
+    <p class="fraco">Três etapas levam do registro na unidade até a vaga de trabalho. A identidade fica protegida até o aceite.</p>
   </div>
   <ol class="passos">
     <li>
@@ -144,7 +144,7 @@ layout_inicio('Remição pelo estudo, ponte para o emprego', '', 'pagina-inicio'
     <li>
       <span class="passos__num">2</span>
       <span class="passos__titulo">O sistema calcula a remição e certifica</span>
-      <p>Cada 12 horas válidas remem 1 dia de pena e geram um certificado com código público de verificação.</p>
+      <p>Cada 12 horas válidas remem 1 dia de pena. Ao fim do curso, a pessoa recebe um certificado com código público de verificação.</p>
     </li>
     <li>
       <span class="passos__num">3</span>

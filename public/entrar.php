@@ -28,7 +28,7 @@ layout_inicio('Entrar');
 <div class="cabeca">
   <div>
     <h1>Entrar no Doze Horas</h1>
-    <p>Acesso único controlado por papel (IAM): a conta define automaticamente se o acesso abre o painel de unidade prisional, a vitrine de empresas ou o painel de desenvolvedores.</p>
+    <p>Cada conta tem um papel. Ao entrar, ela abre o painel da unidade prisional, a vitrine das empresas ou o painel dos desenvolvedores.</p>
   </div>
 </div>
 

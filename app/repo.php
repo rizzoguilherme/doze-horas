@@ -72,6 +72,9 @@ function lancar_horas(PDO $pdo, int $unidadeId, int $presoId, int $trilhaId, str
     if (!linha($pdo, 'SELECT id FROM trilhas WHERE id = ?', [$trilhaId])) {
         throw new DomainException('Trilha inexistente.');
     }
+    if (!linha($pdo, 'SELECT id FROM ofertas WHERE unidade_id = ? AND trilha_id = ?', [$unidadeId, $trilhaId])) {
+        throw new DomainException('Este curso não é oferecido nesta unidade.');
+    }
     $noDia = (float) linha($pdo, 'SELECT COALESCE(SUM(horas), 0) AS s FROM lancamentos WHERE preso_id = ? AND data = ?', [$presoId, $data])['s'];
     if ($erro = validar_lancamento($horas, $data, $noDia, $hoje)) {
         throw new DomainException($erro);

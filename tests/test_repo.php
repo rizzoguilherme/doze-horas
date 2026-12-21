@@ -16,6 +16,8 @@ function cenario(PDO $pdo): array
     $pdo->exec("INSERT INTO presos (id, unidade_id, nome_ficticio, codigo_perfil, opt_in_vitrine) VALUES
         (1, 1, 'Joaquim Fictício Almeida', 'P-AAAA', 0),
         (2, 2, 'Benedito Fictício Souza', 'P-BBBB', 0)");
+    $pdo->exec("INSERT INTO ofertas (unidade_id, trilha_id, modalidade, dias, horario, local, vagas, como_funciona) VALUES
+        (1, 1, 'presencial', 'Seg', '08:00', 'Oficina', 10, 'Prática.'), (2, 1, 'presencial', 'Ter', '08:00', 'Oficina', 10, 'Prática.')");
     return ['unidadeA' => 1, 'unidadeB' => 2, 'trilha' => 1, 'empresa' => 1, 'presoA' => 1, 'presoB' => 2];
 }
 
@@ -203,6 +205,7 @@ function test_em_formacao_aparece_sem_certificar(): void
     lancar_dias($pdo, $c, 3);
     emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
     definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    criar_oferta($pdo, $c['unidadeA'], 2, 'ead', 'Ter', '14:00', 'Sala', 10, 'Videoaulas.');
     lancar_horas($pdo, $c['unidadeA'], $c['presoA'], 2, '2026-11-10', 4, HOJE);
     $v = vitrine($pdo);
     eq(['Programação web básica'], $v[0]['em_formacao'], 'card mostra trilha em andamento');
@@ -320,6 +323,7 @@ function test_ofertas_de_curso_por_unidade(): void
 {
     $pdo = pdo_teste();
     $c = cenario($pdo);
+    $pdo->exec('DELETE FROM ofertas');
     criar_oferta($pdo, $c['unidadeA'], $c['trilha'], 'presencial', 'Seg, Qua e Sex', '08:00-12:00', 'Sala 2', 20, 'Aulas práticas com bancada.');
     lanca(fn() => criar_oferta($pdo, $c['unidadeA'], $c['trilha'], 'ead', 'Ter', '14:00', 'Sala 1', 10, 'x'), DomainException::class);
     lanca(fn() => criar_oferta($pdo, $c['unidadeB'], $c['trilha'], 'teleporte', 'Ter', '14:00', 'Sala 1', 10, 'x'), DomainException::class);
@@ -350,8 +354,20 @@ function test_especializacao_conclui_com_todos_os_cursos(): void
     $e = especializacoes_do_preso($pdo, $c['presoA'])[0];
     eq([1, 2, false], [$e['concluidas'], $e['total'], $e['completa']]);
 
+    criar_oferta($pdo, $c['unidadeA'], $nr10, 'presencial', 'Sex', '08:00', 'Sala', 10, 'Teoria.');
     for ($d = 10; $d <= 12; $d++) lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $nr10, "2026-11-$d", 4, HOJE);
     emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $nr10, HOJE);
     eq(true, especializacoes_do_preso($pdo, $c['presoA'])[0]['completa'], 'todos os certificados, especialização concluída');
     eq([], especializacoes_do_preso($pdo, $c['presoB']));
+}
+
+function test_lancamento_so_em_curso_da_unidade(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $t = criar_trilha($pdo, 'Confeitaria básica', 'Confeitaria', 60, 'Educador(a)', 'Doces.', 1);
+    lanca(fn() => lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $t, '2026-11-01', 4, HOJE), DomainException::class);
+    criar_oferta($pdo, $c['unidadeA'], $t, 'presencial', 'Sáb', '07:00', 'Cozinha', 10, 'Prática.');
+    lancar_horas($pdo, $c['unidadeA'], $c['presoA'], $t, '2026-11-01', 4, HOJE);
+    eq(4.0, (float) $pdo->query('SELECT SUM(horas) FROM lancamentos')->fetchColumn());
 }

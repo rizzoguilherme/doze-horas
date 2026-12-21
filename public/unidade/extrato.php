@@ -101,6 +101,6 @@ layout_inicio('Extrato VEP · ' . $p['nome_ficticio'], 'unidade/index.php');
     <div><span>Direção da Unidade Prisional</span></div>
     <div><span>Homologação · Vara de Execuções Penais</span></div>
   </footer>
-  <p class="certificado__nota">Documento de demonstração gerado pelo protótipo Doze Horas para fins de apresentação do cálculo da LEP art.&nbsp;126–129. Todos os nomes, processos e registros são fictícios. Código de conferência de integridade: <span class="num"><?= e($ex['codigo_extrato']) ?></span>.</p>
+  <p class="certificado__nota">Documento de demonstração do protótipo Doze Horas, com o cálculo dos arts.&nbsp;126 a 129 da LEP. Todos os nomes, processos e registros são fictícios. Código de conferência de integridade: <span class="num"><?= e($ex['codigo_extrato']) ?></span>.</p>
 </article>
 <?php layout_fim();

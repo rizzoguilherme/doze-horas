@@ -74,7 +74,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
 <div class="cabeca">
   <div>
     <h1>Acesso Dev &amp; IAM</h1>
-    <p>Gestão de contas, definição de papel (unidade prisional, empresa parceira ou desenvolvedor) e diagnóstico técnico do ambiente.</p>
+    <p>Crie contas, defina o papel de cada uma (unidade prisional, empresa parceira ou desenvolvedor) e confira o ambiente.</p>
   </div>
 </div>
 

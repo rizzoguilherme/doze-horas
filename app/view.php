@@ -141,7 +141,7 @@ function layout_fim(string $scripts = ''): void
 </main>
 <footer class="rodape"><div class="rodape__dentro">
   <p>Protótipo do Hackathon de Natal Papo de Dev RJ 2026, tema Segurança Pública. Todas as pessoas, unidades, empresas, instituições e números são fictícios.</p>
-  <p>Remição pelo estudo: Lei 7.210/1984 (LEP), art. 126 a 128, e Resolução CNJ 391/2021.</p>
+  <p>Remição pelo estudo: Lei 7.210/1984 (LEP), arts. 126 a 129, e Resolução CNJ 391/2021.</p>
 </div></footer>
 <script type="module" src="<?= asset('assets/js/motion.js') ?>"></script>
 <?= $scripts ?>
