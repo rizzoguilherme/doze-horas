@@ -5,7 +5,7 @@
 **Participante:** Guilherme Rizzo  
 **Área de atuação:** Full Stack  
 **Formato da entrega:** Aplicação web  
-**Pitch:** [vídeo de 1min12 no YouTube](https://youtu.be/XHuolrH-6qs) e descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
+**Pitch:** [vídeo de 1min12 no YouTube](https://youtu.be/jdZlXx8ng9M) e descritivo com prints no [documento complementar](docs/perguntas-projeto.md#4-faça-o-pitch-do-seu-projeto)  
 **Perfil para divulgação em caso de premiação:** https://github.com/rizzoguilherme
 
 ## Sobre o projeto
@@ -175,5 +175,5 @@ Consulte o documento de [entendimento do projeto](docs/perguntas-projeto.md), co
 
 ## Materiais complementares — opcional
 
-- Vídeo de pitch: https://youtu.be/XHuolrH-6qs (roteiro e legenda em [docs/video/](docs/video/))
+- Vídeo de pitch: https://youtu.be/jdZlXx8ng9M (roteiro e legenda em [docs/video/](docs/video/))
 - Design system: [docs/design-system.md](docs/design-system.md)
