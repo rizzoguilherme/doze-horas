@@ -90,13 +90,25 @@ A interface marca tudo como "Dados fictícios". Os contatos usam o domínio rese
 
 **A solução.** O Doze Horas transforma cada hora de estudo em duas provas: uma para o juiz e outra para o empregador. A unidade lança as horas, o sistema calcula a remição dentro da lei e emite um certificado verificável. A empresa encontra um perfil anônimo pela habilidade e só conhece a pessoa se ela aceitar.
 
-![Página inicial: estados participantes acendem no mapa e os totais são calculados ao vivo](imagens/01-inicio-mapa.png)
+![Página inicial: os estados com unidade participante acendem no mapa, e os totais vêm do banco a cada visita](imagens/01-inicio-mapa.png)
 
-A unidade lança as horas e vê, para cada pessoa, horas válidas, dias remidos e revogações. O teto de 4 horas por dia e o limite de 1/3 da falta grave são aplicados pelo sistema.
+O catálogo mostra o que se estuda em cada unidade: modalidade, dias, local, vagas e quem certifica.
+
+![Catálogo público de cursos por unidade](imagens/07-cursos.png)
+
+A unidade lança as horas e vê, para cada pessoa, horas válidas, dias remidos e revogações. O sistema aplica o teto de 4 horas por dia e o limite de 1/3 da falta grave, e só aceita horas em cursos que a unidade oferece.
 
 ![Painel da unidade com as pessoas e seus saldos de remição](imagens/02-painel-unidade.png)
 
-![Detalhe da pessoa: trilhas, lançamento de horas, vitrine anônima e falta grave](imagens/03-detalhe-pessoa.png)
+![Ficha da pessoa: progresso em cada curso, certificado emitido e lançamento de horas](imagens/03-detalhe-pessoa.png)
+
+Cursos da mesma área formam uma especialização, concluída quando a pessoa tem o certificado de todos.
+
+![Especialização Eletricista instalador concluída: 3 de 3 cursos, 240h](imagens/08-especializacao.png)
+
+Todo mês, o relatório para a Vara de Execuções Penais sai pronto para imprimir (LEP, art. 129).
+
+![Relatório mensal para a VEP com horas, dias remidos e saldo de cada pessoa](imagens/09-relatorio-vep.png)
 
 A empresa vê habilidades e horas, nunca nomes, pena ou falta grave.
 
@@ -106,7 +118,7 @@ Só depois do aceite da pessoa a empresa vê o nome e o contato da unidade.
 
 ![Perfil com contato aceito pela pessoa](imagens/05-perfil-aceito.png)
 
-Qualquer um confere o certificado pelo código, sem expor a identidade.
+Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o nome. Sistemas de RH fazem a mesma consulta pela API em JSON.
 
 ![Verificação pública de certificado](imagens/06-verificacao-certificado.png)
 
