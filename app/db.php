@@ -37,6 +37,7 @@ const COLUNAS_ADICIONADAS = [
     ['leituras', 'estorno_motivo', 'TEXT NULL'],
     ['lancamentos', 'estornado_em', 'TEXT NULL'],
     ['leituras', 'estornado_em', 'TEXT NULL'],
+    ['usuarios', 'gestor_uf', 'CHAR(2) NULL'],
 ];
 
 function tem_coluna(PDO $pdo, string $tabela, string $coluna): bool
@@ -58,6 +59,24 @@ function atualizar_esquema(PDO $pdo): void
     foreach (COLUNAS_ADICIONADAS as [$tabela, $coluna, $def]) {
         if (!tem_coluna($pdo, $tabela, $coluna)) $pdo->exec("ALTER TABLE $tabela ADD COLUMN $coluna $def");
     }
+    recriar_usuarios_se_preciso($pdo);
+}
+
+/** O SQLite não altera CHECK: recria `usuarios`, sem perder ninguém, quando o papel 'gestor' ainda não é aceito. */
+function recriar_usuarios_se_preciso(PDO $pdo): void
+{
+    if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite') return;
+    $sql = (string) $pdo->query("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'usuarios'")->fetchColumn();
+    if ($sql === '' || str_contains($sql, "'gestor'")) return;
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    $pdo->beginTransaction();
+    $pdo->exec('ALTER TABLE usuarios RENAME TO usuarios_antigo');
+    migrar($pdo);
+    $pdo->exec('INSERT INTO usuarios (id, papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf, gestor_uf)
+        SELECT id, papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf, gestor_uf FROM usuarios_antigo');
+    $pdo->exec('DROP TABLE usuarios_antigo');
+    $pdo->commit();
+    $pdo->exec('PRAGMA foreign_keys = ON');
 }
 
 function migrar(PDO $pdo): void

@@ -78,7 +78,8 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
         'unidade' => ['unidade/index.php' => 'Pessoas', 'unidade/interesses.php' => 'Interesses de empresas'],
         'escritorio' => ['escritorio/index.php' => 'Pessoas egressas', 'escritorio/interesses.php' => 'Interesses de empresas'],
         'empresa' => ['empresa/index.php' => 'Vitrine de perfis'],
-        'dev' => ['dev/index.php' => 'Acesso Dev & IAM', 'dev/cursos.php' => 'Cadastro de cursos'],
+        'gestor' => ['gestor/index.php' => 'Cursos do estado'],
+        'dev' => ['dev/index.php' => 'Acesso Dev & IAM'],
         default => $classeCorpo === 'pagina-inicio'
             ? ['#registro' => 'Estados', '#como' => 'Como funciona']
             : ['index.php#registro' => 'Estados', 'index.php#como' => 'Como funciona'],

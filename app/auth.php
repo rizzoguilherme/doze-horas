@@ -7,6 +7,7 @@ function usuario_id(): ?int { return isset($_SESSION['usuario_id']) ? (int) $_SE
 function unidade_id(): ?int { return isset($_SESSION['unidade_id']) ? (int) $_SESSION['unidade_id'] : null; }
 function empresa_id(): ?int { return isset($_SESSION['empresa_id']) ? (int) $_SESSION['empresa_id'] : null; }
 function escritorio_uf(): ?string { return isset($_SESSION['escritorio_uf']) && $_SESSION['escritorio_uf'] !== '' ? (string) $_SESSION['escritorio_uf'] : null; }
+function gestor_uf(): ?string { return isset($_SESSION['gestor_uf']) && $_SESSION['gestor_uf'] !== '' ? (string) $_SESSION['gestor_uf'] : null; }
 function nome_usuario(): ?string { return $_SESSION['nome'] ?? null; }
 function email_usuario(): ?string { return $_SESSION['email'] ?? null; }
 
@@ -29,10 +30,15 @@ function permissoes_iam(): array
             'escopo' => 'Pessoas egressas do próprio estado, autorização da vitrine e interesses de empresas',
             'permissoes' => ['egresso.acompanhar', 'vitrine.opt_in', 'interesse.responder'],
         ],
+        'gestor' => [
+            'rotulo' => 'Gestor estadual',
+            'escopo' => 'Catálogo de cursos e ofertas nas unidades do próprio estado',
+            'permissoes' => ['curso.criar', 'curso.desativar', 'oferta.criar', 'oferta.encerrar', 'especializacao.criar'],
+        ],
         'dev' => [
             'rotulo' => 'Desenvolvedor / Admin IAM',
-            'escopo' => 'Gestão de acessos (IAM), catálogo de cursos, diagnóstico e restauração da demo',
-            'permissoes' => ['iam.listar', 'iam.criar', 'iam.alterar_papel', 'curso.criar', 'curso.desativar', 'oferta.criar', 'oferta.encerrar', 'especializacao.criar', 'ambiente.diagnosticar', 'demo.restaurar'],
+            'escopo' => 'Gestão de acessos (IAM), diagnóstico e restauração da demo; não mexe em cursos nem em dados das pessoas',
+            'permissoes' => ['iam.listar', 'iam.criar', 'iam.alterar_papel', 'ambiente.diagnosticar', 'demo.restaurar'],
         ],
     ];
 }
@@ -60,6 +66,7 @@ function destino_inicial(?string $papel): string
         'unidade' => 'unidade/index.php',
         'empresa' => 'empresa/index.php',
         'escritorio' => 'escritorio/index.php',
+        'gestor' => 'gestor/index.php',
         'dev' => 'dev/index.php',
         default => 'entrar.php',
     };
@@ -85,6 +92,7 @@ function iniciar_sessao_usuario(array $u): void
     $_SESSION['unidade_id'] = $u['unidade_id'] !== null ? (int) $u['unidade_id'] : null;
     $_SESSION['empresa_id'] = $u['empresa_id'] !== null ? (int) $u['empresa_id'] : null;
     $_SESSION['escritorio_uf'] = isset($u['escritorio_uf']) && $u['escritorio_uf'] !== null ? (string) $u['escritorio_uf'] : null;
+    $_SESSION['gestor_uf'] = isset($u['gestor_uf']) && $u['gestor_uf'] !== null ? (string) $u['gestor_uf'] : null;
 }
 
 function autenticar(string $email, string $senha, PDO $pdo): void

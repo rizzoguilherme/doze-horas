@@ -1,7 +1,8 @@
 <?php
 require __DIR__ . '/../bootstrap.php';
-exigir('dev');
+exigir('gestor');
 $pdo = app_db();
+$uf = gestor_uf() ?? nao_encontrado('Acesso de gestor sem estado vinculado.');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
@@ -13,10 +14,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ][$acao] ?? 'acao.desconhecida');
         if ($acao === 'ativar') {
             $ativa = ($_POST['ativa'] ?? '') === '1';
-            definir_trilha_ativa($pdo, (int) $_POST['trilha_id'], $ativa);
+            definir_trilha_ativa($pdo, (int) $_POST['trilha_id'], $ativa, $uf);
             flash($ativa ? 'Curso reativado.' : 'Curso desativado. Ele saiu do catálogo e não recebe novos lançamentos; os certificados continuam válidos.');
         } elseif ($acao === 'encerrar') {
-            encerrar_oferta($pdo, (int) $_POST['oferta_id']);
+            encerrar_oferta($pdo, (int) $_POST['oferta_id'], $uf);
             flash('Oferta encerrada. As horas já lançadas e os certificados continuam valendo.');
         } elseif ($acao === 'especializacao') {
             criar_especializacao($pdo, (string) $_POST['nome'], (string) $_POST['area'], (string) $_POST['descricao'], (array) ($_POST['trilhas'] ?? []));
@@ -25,13 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             criar_trilha($pdo, (string) $_POST['nome'], (string) $_POST['habilidade'], (int) $_POST['carga'], (string) $_POST['responsavel'], (string) $_POST['conteudo'], (int) $_POST['instituicao_id']);
             flash('Curso cadastrado. Agora ofereça-o em uma unidade.');
         } else {
-            criar_oferta($pdo, (int) $_POST['unidade_id'], (int) $_POST['trilha_id'], (string) $_POST['modalidade'], (string) $_POST['dias'], (string) $_POST['horario'], (string) $_POST['local'], (int) $_POST['vagas'], (string) $_POST['como_funciona']);
+            criar_oferta($pdo, (int) $_POST['unidade_id'], (int) $_POST['trilha_id'], (string) $_POST['modalidade'], (string) $_POST['dias'], (string) $_POST['horario'], (string) $_POST['local'], (int) $_POST['vagas'], (string) $_POST['como_funciona'], $uf);
             flash('Curso ofertado na unidade.');
         }
     } catch (DomainException $e) {
         flash($e->getMessage(), 'erro');
     }
-    redirecionar('dev/cursos.php');
+    redirecionar('gestor/index.php');
 }
 
 $instituicoes = linhas($pdo, 'SELECT id, nome FROM instituicoes ORDER BY nome');
@@ -40,15 +41,15 @@ $catalogo = linhas($pdo, 'SELECT t.id, t.nome, t.carga_horaria, t.tipo, t.ativa,
     (SELECT COUNT(*) FROM ofertas o WHERE o.trilha_id = t.id) AS ofertas,
     (SELECT COUNT(*) FROM certificados c WHERE c.trilha_id = t.id) AS certificados
     FROM trilhas t ORDER BY t.ativa DESC, t.nome');
-$unidades = linhas($pdo, 'SELECT id, nome, uf FROM unidades ORDER BY uf');
-$ofertas = cursos_oferecidos($pdo);
+$unidades = linhas($pdo, 'SELECT id, nome, uf FROM unidades WHERE uf = ? ORDER BY nome', [$uf]);
+$ofertas = cursos_oferecidos($pdo, $uf);
 
-layout_inicio('Cadastro de cursos', 'dev/cursos.php');
+layout_inicio('Cursos do estado', 'gestor/index.php');
 ?>
 <div class="cabeca">
   <div>
-    <h1>Cadastro de cursos</h1>
-    <p>Cadastre o curso uma vez e depois diga em quais unidades ele acontece, com modalidade, dias, horário e vagas. O catálogo público em <a href="<?= url('cursos.php') ?>">Cursos</a> atualiza na hora.</p>
+    <h1>Cursos do estado (<?= e($uf) ?>)</h1>
+    <p>A secretaria estadual cuida do catálogo: só oferta e encerra cursos nas unidades de <?= e($uf) ?>. Cadastre o curso uma vez e depois diga em quais unidades ele acontece, com modalidade, dias, horário e vagas. O catálogo público em <a href="<?= url('cursos.php') ?>">Cursos</a> atualiza na hora.</p>
   </div>
 </div>
 

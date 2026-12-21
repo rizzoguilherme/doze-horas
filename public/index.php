@@ -36,6 +36,7 @@ $ctaHref = destino_inicial($papel);
 $ctaTexto = match ($papel) {
     'unidade' => 'Abrir painel da unidade',
     'escritorio' => 'Abrir painel do Escritório Social',
+    'gestor' => 'Abrir cursos do estado',
     'empresa' => 'Abrir vitrine de perfis',
     'dev' => 'Abrir painel Dev & IAM',
     default => 'Entrar na demonstração',

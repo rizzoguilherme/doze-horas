@@ -80,7 +80,7 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 
 A interface marca tudo como "Dados fictícios". Os contatos usam o domínio reservado `exemplo.invalid`. Só a malha do mapa (IBGE) e as regras legais são reais.
 
-**O que funciona.** O percurso inteiro funciona, com 50 testes automatizados das regras (estorno com motivo, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura com teto de 12 livros, limite de 1/3, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
+**O que funciona.** O percurso inteiro funciona, com 53 testes automatizados das regras (gestor estadual restrito ao seu estado, estorno com motivo, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura com teto de 12 livros, limite de 1/3, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, relatório mensal, API de verificação, cursos e especializações, cadastro de pessoa, IAM/login único, trilha de auditoria, extrato VEP, QR Code ISO, anonimato da vitrine, certificados e seed). O avaliador pode restaurar os dados de demonstração pelo painel `/dev` a qualquer momento.
 
 **Limitações.**
 

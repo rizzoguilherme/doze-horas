@@ -15,7 +15,7 @@ function test_seed_consistente(): void
     eq(7, (int) $pdo->query('SELECT COUNT(*) FROM leituras')->fetchColumn());
     eq(true, linha($pdo, 'SELECT saida FROM presos WHERE id = 13')['saida'] > linha($pdo, 'SELECT MAX(data) AS d FROM lancamentos WHERE preso_id = 13')['d'], 'saída depois do último estudo');
     eq(1, (int) $pdo->query('SELECT COUNT(*) FROM revogacoes')->fetchColumn());
-    eq(12, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuários: 4 unidades + 4 escritórios + 3 empresas + 1 dev');
+    eq(16, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuários: 4 unidades + 4 escritórios + 3 empresas + 1 dev + 4 gestores');
 }
 
 function test_seed_deterministico(): void

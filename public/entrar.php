@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $usuarios = listar_usuarios_iam($pdo);
-$porPapel = ['unidade' => [], 'escritorio' => [], 'empresa' => [], 'dev' => []];
+$porPapel = ['unidade' => [], 'escritorio' => [], 'gestor' => [], 'empresa' => [], 'dev' => []];
 foreach ($usuarios as $u) {
     $porPapel[$u['papel']][] = $u;
 }
@@ -93,6 +93,26 @@ layout_inicio('Entrar');
           <div class="acesso-row">
             <div class="acesso-row__info">
               <strong><?= e($u['escritorio_nome']) ?> (<?= e($u['escritorio_uf']) ?>)<?= $qtd ? ' · ' . $qtd . ($qtd === 1 ? ' egressa' : ' egressas') : '' ?></strong>
+              <span class="num"><?= e($u['email']) ?></span>
+            </div>
+            <form method="post">
+              <?= csrf_campo() ?><input type="hidden" name="acao" value="demo"><input type="hidden" name="usuario" value="<?= (int) $u['id'] ?>">
+              <button class="btn btn--quieto" type="submit">Entrar</button>
+            </form>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <div class="acessos-grupo">
+      <h3>Gestores estaduais (catálogo de cursos e ofertas nas unidades do estado)</h3>
+      <ul class="acessos-lista">
+      <?php foreach ($porPapel['gestor'] as $u): ?>
+        <li>
+          <div class="acesso-row">
+            <div class="acesso-row__info">
+              <strong><?= e($u['nome']) ?></strong>
               <span class="num"><?= e($u['email']) ?></span>
             </div>
             <form method="post">

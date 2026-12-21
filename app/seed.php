@@ -134,6 +134,10 @@ function semear(PDO $pdo): void
         $st->execute(['empresa', 'RH da ' . $e[1], $emailsEmpresa[$i], $senhaDemo, null, $e[0], null]);
     }
     $st->execute(['dev', 'Equipe Dev / IAM', 'dev@dozehoras.demo', $senhaDemo, null, null, null]);
+    $st = $pdo->prepare("INSERT INTO usuarios (papel, nome, email, senha_hash, gestor_uf) VALUES ('gestor', ?, ?, ?, ?)");
+    foreach ($pdo->query('SELECT DISTINCT uf FROM unidades ORDER BY uf')->fetchAll(PDO::FETCH_COLUMN) as $uf) {
+        $st->execute(["Secretaria Fictícia de Administração Penitenciária ($uf)", 'gestor.' . strtolower($uf) . '@dozehoras.demo', $senhaDemo, $uf]);
+    }
 
     $nomes = [
         'Anselmo Vidal Tavares', 'Benício Prado Lustosa', 'Caetano Brum Ferraz', 'Dorival Ancião Prates',

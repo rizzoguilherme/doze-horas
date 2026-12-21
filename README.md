@@ -32,7 +32,7 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 ## Funcionalidades e resultados
 
 - Página inicial com mapa do Brasil (malha do IBGE). Os estados com unidades participantes acendem com a sigla (`RN`, `BA`, `MG`, `RJ`). Um clique ou toque no estado, no mapa, na lista ou na tabela, dá zoom e mostra os números dele no painel ao lado; outro clique ou `Esc` volta ao Brasil. Os totais (horas válidas, dias remidos já descontada a falta grave, certificados, interesses e contratações) são calculados do banco a cada visita.
-- Login único com papéis (IAM/RBAC) e painel Dev (`/dev/index.php`). Entrada por e-mail e senha (`password_hash`/`password_verify`) com os papéis `unidade`, `escritorio`, `empresa` e `dev`; para a avaliação, a tela de entrada também tem botões que entram com um clique. No painel `/dev` dá para criar acessos, mudar papel e vínculo, ver a matriz RBAC e a trilha de auditoria e restaurar a demonstração. A matriz vale de verdade: cada ação gravada confere a permissão do papel no servidor (`exigir_permissao()`), e um teste garante que nenhuma tela usa permissão fora da matriz.
+- Login único com papéis (IAM/RBAC) e painel Dev (`/dev/index.php`). Entrada por e-mail e senha (`password_hash`/`password_verify`) com os papéis `unidade`, `escritorio`, `gestor`, `empresa` e `dev`; para a avaliação, a tela de entrada também tem botões que entram com um clique. No painel `/dev` dá para criar acessos, mudar papel e vínculo, ver a matriz RBAC e a trilha de auditoria e restaurar a demonstração. O `dev` cuida só de acessos e ambiente: não cadastra cursos nem mexe em dados das pessoas. A matriz vale de verdade: cada ação gravada confere a permissão do papel no servidor (`exigir_permissao()`), e um teste garante que nenhuma tela usa permissão fora da matriz.
 - Trilha de auditoria só de inclusão (a aplicação nunca altera nem apaga um registro): data e hora, quem fez (e-mail e papel), a ação e os detalhes de cada cadastro, lançamento de horas, certificado, estorno, falta grave, autorização de perfil, curso desativado, interesse e mudança de acesso.
 - Painel da unidade: lista as pessoas com código `P-XXXX`, horas válidas, dias remidos, revogações e saldo. O cadastro de uma pessoa nova gera um `P-XXXX` único.
 - Lançamento de horas por trilha, com as regras aplicadas no servidor:
@@ -46,7 +46,7 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 - Relatório mensal para a VEP (`/unidade/relatorio.php`): o art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou. O relatório sai pronto por mês: horas, dias remidos, revogações, certificados e saldo de cada pessoa, com código de conferência (`REL-XXXXXXXX`) e impressão A4.
 - Catálogo público de cursos (`/cursos.php`): o que se estuda em cada unidade, com modalidade (presencial, EAD, híbrido ou leitura), dias, horário, local, vagas, como a aula acontece, quem ensina e quem certifica. Filtro por estado.
 - Especializações: vários cursos da mesma área em sequência (ex.: *Eletricista instalador* = NR-10 + Elétrica predial + Energia solar, 240h). Quem tem o certificado de todos os cursos conclui a especialização, que aparece na ficha da unidade e no perfil anônimo para empresas.
-- Cadastro de cursos na área Dev (`/dev/cursos.php`): cria cursos, oferece cada um numa unidade (modalidade, agenda, vagas) e monta especializações. Curso que deixou de existir é desativado, não apagado: sai do catálogo e não recebe lançamentos, mas os certificados já emitidos continuam verificáveis. Também dá para encerrar a oferta de um curso numa unidade só. O catálogo público mostra a mudança na hora.
+- Gestor estadual (`/gestor/index.php`): a secretaria de administração penitenciária de cada estado cuida do catálogo. Cria cursos, oferece cada um nas unidades do seu estado (modalidade, agenda, vagas) e monta especializações; não enxerga nem altera ofertas de outros estados. Curso que deixou de existir é desativado, não apagado: sai do catálogo e não recebe lançamentos, mas os certificados já emitidos continuam verificáveis. Também dá para encerrar a oferta de um curso numa unidade só. Se outro estado ainda oferece o curso, o gestor não pode desativá-lo para todos: encerra só as ofertas do próprio estado. O catálogo público mostra a mudança na hora.
 - Certificado com código público e QR Code: ao completar a carga horária da trilha, a unidade emite o código `DH-XXXX-XXXX`. O QR Code, gerado em PHP puro (`app/qr.php`), aponta para a consulta pública e, lido pelo celular, abre a certidão.
 - Falta grave (LEP, art. 127): a unidade registra a decisão judicial (fictícia) e confirma antes de gravar. O sistema não deixa revogar mais de 1/3 do tempo remido até a data. A falta grave nunca aparece para empresas.
 - Vitrine anônima para empresas: só entram pessoas com certificado que autorizaram o perfil (`P-XXXX`). A empresa filtra por habilidade e estado e vê as habilidades certificadas, as trilhas "em formação" e os interesses que já enviou.
@@ -55,7 +55,7 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 - Cota do Decreto 9.450/2018: a empresa com contrato de serviços com a União informa os postos do contrato. A vitrine mostra o percentual exigido (3% até 200 postos, 4% até 500, 5% até 1.000 e 6% acima disso), quantas vagas isso dá e quantas já foram preenchidas pelo Doze Horas. Empresas sem contrato federal não veem o painel.
 - Verificação pública de certificado, com códigos de exemplo clicáveis na demonstração. Mostra trilha, horas, instituição, unidade, data e QR Code. O nome e o código do perfil ficam de fora.
 - API pública de verificação (`GET /api/verificar?codigo=DH-XXXX-XXXX`): responde em JSON (200 válido, 400 formato inválido, 404 inexistente), com CORS aberto, para sistemas de RH conferirem certificados sem intervenção manual. Também não traz nome nem código de perfil.
-- 50 testes automatizados das regras (estorno, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
+- 53 testes automatizados das regras (escopo do gestor estadual por UF, estorno, curso desativado, atualização de esquema sem perda de dados, teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
 
 ## Tecnologias utilizadas
 
@@ -76,7 +76,7 @@ Requisitos: PHP 8.2 ou superior com a extensão `pdo_sqlite`.
 ```bash
 git clone https://github.com/rizzoguilherme/doze-horas.git
 cd doze-horas
-php tests/run.php            # roda os testes; esperado: OK 50
+php tests/run.php            # roda os testes; esperado: OK 53
 php -S localhost:8017 -t public
 ```
 
@@ -99,7 +99,8 @@ Todos os dados são **fictícios**: pessoas, unidades, empresas, instituições 
 4. Saia e entre como **Construtora Fictícia Aurora** (`aurora@dozehoras.demo` / `demo123`). Na vitrine em diretório, filtre por habilidade ou estado, veja `P-36EW` (já com contato aceito) e `P-DFUV` (com a nova habilidade certificada), e manifeste interesse em outro perfil. No alto da vitrine fica a cota do Decreto 9.450/2018; abra `P-36EW` e clique em **Registrar contratação** para ver a cota e o contador da página inicial subirem. Na **Tech Fictícia Ponte** (`techponte@dozehoras.demo`), o perfil `P-AAD2` já foi contratado e, como a pessoa saiu, o contato é o Escritório Social da Bahia.
 5. Em **Cursos**, veja as especializações e como as aulas acontecem em cada unidade.
 6. Em **Verificar certificado**, clique em um código de exemplo (como `DH-H282-5TDS`) para ver a certidão. Aponte a câmera do celular para o QR Code: ele abre a certidão, sem nunca expor o nome da pessoa. A mesma consulta em JSON: `/api/verificar?codigo=DH-H282-5TDS`.
-7. Entre como **Equipe Dev / IAM** (`dev@dozehoras.demo` / `demo123`). Ali você cria usuários e muda papéis, cadastra um curso ou uma especialização em **Cadastro de cursos** e vê na **Trilha de auditoria** o que acabou de fazer. **Restaurar demo** volta tudo ao início.
+7. Entre como **Gestor estadual (RJ)** (`gestor.rj@dozehoras.demo` / `demo123`). Em **Cursos do estado**, cadastre um curso, oferte numa unidade do RJ ou desative um curso que deixou de existir.
+8. Entre como **Equipe Dev / IAM** (`dev@dozehoras.demo` / `demo123`). Ali você cria usuários e muda papéis e vê na **Trilha de auditoria** o que acabou de fazer. **Restaurar demo** volta tudo ao início.
 
 ## Configuração e variáveis de ambiente
 
@@ -137,7 +138,7 @@ public/                páginas servidas (vira public_html/ no servidor)
   dev/                 painel Dev & IAM (usuários, papéis, auditoria, matriz RBAC, diagnóstico) e cadastro de cursos
   assets/              CSS (tokens, base, app), JS nativo (mapa.js, motion.js), SVG do mapa
 tools/gerar_mapa.php   gera o SVG do Brasil a partir da malha do IBGE
-tests/                 runner mínimo e 50 testes automatizados
+tests/                 runner mínimo e 53 testes automatizados
 data/                  banco SQLite (ignorado pelo Git)
 docs/
   perguntas-projeto.md as quatro respostas e a bibliografia
@@ -158,7 +159,7 @@ Consulte o documento de [entendimento do projeto](docs/perguntas-projeto.md), co
 - Sem integração com o SEEU (Sistema Eletrônico de Execução Unificado): o extrato é uma folha para anexar ao pedido de remição. Quem decide continua sendo o juízo.
 - A pessoa presa não tem login, e as contas de demonstração já vêm criadas. Em produção, o login usaria o Gov.br ou o SSO da secretaria estadual, com MFA e política de senha.
 - Os dias remidos que o sistema calcula são uma proposta: pela LEP (art. 126, §8º), quem declara a remição é o juiz. Falta a etapa de homologação, com um papel de leitura para a VEP marcando o que foi declarado.
-- O catálogo de cursos fica com o papel `dev`. Em produção, ele passaria a um papel de gestor estadual (secretaria de administração penitenciária), e a instituição de ensino teria papel próprio para confirmar carga horária e emitir certificados. O `dev` ficaria só com acessos e infraestrutura.
+- A instituição de ensino ainda não tem papel próprio. Em produção, ela confirmaria a carga horária e emitiria os certificados, que hoje saem pela unidade.
 - O acesso rápido da demonstração entra em qualquer conta sem senha, inclusive a `dev`, que pode restaurar a demonstração. Em produção, ele sai, junto com a senha comum `demo123`.
 - O esquema é atualizado sem apagar dados (`atualizar_esquema()` cria tabelas e colunas que faltam), mas não há backup automático. Em produção, é preciso cópia diária do banco fora do servidor.
 - O SQLite atende a demonstração e uma unidade pequena. Para uma rede estadual, o mesmo código roda em MySQL trocando o DSN. Os totais da página inicial são recalculados a cada visita; com muitas pessoas, viram consulta agregada ou cache.

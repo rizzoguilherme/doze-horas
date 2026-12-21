@@ -550,6 +550,7 @@ function test_atualizar_esquema_preserva_dados(): void
     lancar_dias($pdo, $c, 2);
     $pdo->exec('ALTER TABLE lancamentos DROP COLUMN estornado_em');
     $pdo->exec('ALTER TABLE leituras DROP COLUMN estornado_em');
+    $pdo->exec('ALTER TABLE usuarios DROP COLUMN gestor_uf'); // sentinela: a coluna mais nova
     atualizar_esquema($pdo);
     eq(true, tem_coluna($pdo, 'lancamentos', 'estornado_em'), 'coluna recriada');
     eq(2, (int) $pdo->query('SELECT COUNT(*) FROM lancamentos')->fetchColumn(), 'lançamentos preservados');
@@ -565,4 +566,48 @@ function test_matriz_iam_cobre_permissoes_usadas_nas_telas(): void
     $todas = array_merge(...array_column(permissoes_iam(), 'permissoes'));
     $faltando = array_diff(array_unique(array_filter($usadas, fn($p) => preg_match('/^[a-z_]+\.(?!php$)[a-z_]+$/', $p) && $p !== 'acao.desconhecida')), $todas);
     eq([], array_values($faltando), 'permissão usada sem estar na matriz');
+}
+
+function test_gestor_so_mexe_nas_unidades_do_estado(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $id = criar_usuario_iam($pdo, 'Secretaria RJ', 'gestor.rj@exemplo.invalid', 'segredo1', 'gestor', null, null, 'RJ');
+    eq('RJ', linha($pdo, 'SELECT gestor_uf FROM usuarios WHERE id = ?', [$id])['gestor_uf']);
+    lanca(fn() => criar_usuario_iam($pdo, 'Secretaria SP', 'gestor.sp@exemplo.invalid', 'segredo1', 'gestor', null, null, 'SP'), DomainException::class);
+    $t = criar_trilha($pdo, 'Pintura predial', 'Pintura', 24, 'Educador(a)', 'Massa e tinta.', 1);
+    lanca(fn() => criar_oferta($pdo, $c['unidadeB'], $t, 'presencial', 'Seg', '08:00', 'Pátio', 10, 'Prática.', 'RJ'), DomainException::class);
+    criar_oferta($pdo, $c['unidadeA'], $t, 'presencial', 'Seg', '08:00', 'Pátio', 10, 'Prática.', 'RJ');
+    $ofertaMg = (int) $pdo->query('SELECT id FROM ofertas WHERE unidade_id = 2')->fetchColumn();
+    lanca(fn() => encerrar_oferta($pdo, $ofertaMg, 'RJ'), DomainException::class);
+    // A trilha 1 também é oferecida em MG: o gestor do RJ não pode desativá-la para todos.
+    lanca(fn() => definir_trilha_ativa($pdo, $c['trilha'], false, 'RJ'), DomainException::class);
+    definir_trilha_ativa($pdo, $t, false, 'RJ');
+    eq(0, (int) linha($pdo, 'SELECT ativa FROM trilhas WHERE id = ?', [$t])['ativa']);
+}
+
+function test_dev_nao_tem_permissao_de_catalogo(): void
+{
+    $m = permissoes_iam();
+    eq([], array_values(array_intersect(['curso.criar', 'curso.desativar', 'oferta.criar', 'oferta.encerrar'], $m['dev']['permissoes'])));
+    eq(true, in_array('curso.desativar', $m['gestor']['permissoes'], true));
+}
+
+function test_migracao_aceita_papel_gestor_sem_perder_usuarios(): void
+{
+    $pdo = pdo_teste();
+    $pdo->exec("INSERT INTO usuarios (papel, nome, email, senha_hash) VALUES ('dev', 'Dev', 'dev@exemplo.invalid', 'x')");
+    // Simula o banco publicado antes do papel gestor: CHECK antigo e sem a coluna gestor_uf.
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    $pdo->exec('ALTER TABLE usuarios RENAME TO u_novo');
+    $pdo->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'escritorio', 'dev')),
+        nome TEXT NOT NULL, email TEXT NOT NULL UNIQUE, senha_hash TEXT NOT NULL, unidade_id INTEGER NULL, empresa_id INTEGER NULL, escritorio_uf CHAR(2) NULL)");
+    $pdo->exec('INSERT INTO usuarios SELECT id, papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf FROM u_novo');
+    $pdo->exec('DROP TABLE u_novo');
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    atualizar_esquema($pdo);
+    eq(1, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'usuário preservado');
+    $pdo->exec("INSERT INTO unidades (id, nome, uf, cidade, contato) VALUES (1, 'U', 'RJ', 'Rio', 'c@exemplo.invalid')");
+    criar_usuario_iam($pdo, 'Secretaria RJ', 'g@exemplo.invalid', 'segredo1', 'gestor', null, null, 'RJ');
+    eq(2, (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn(), 'papel gestor aceito');
 }

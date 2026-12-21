@@ -192,7 +192,7 @@ function cadastrar_preso(PDO $pdo, int $unidadeId, string $nomeFicticio, bool $o
 /** IAM: lista usuários com papel e vínculo, sem nunca expor hash de senha. */
 function listar_usuarios_iam(PDO $pdo): array
 {
-    return linhas($pdo, "SELECT us.id, us.papel, us.nome, us.email, us.unidade_id, us.empresa_id, us.escritorio_uf,
+    return linhas($pdo, "SELECT us.id, us.papel, us.nome, us.email, us.unidade_id, us.empresa_id, us.escritorio_uf, us.gestor_uf,
             un.nome AS unidade_nome, un.uf AS unidade_uf,
             em.nome AS empresa_nome, em.setor AS empresa_setor,
             es.nome AS escritorio_nome
@@ -200,34 +200,42 @@ function listar_usuarios_iam(PDO $pdo): array
         LEFT JOIN unidades un ON un.id = us.unidade_id
         LEFT JOIN empresas em ON em.id = us.empresa_id
         LEFT JOIN escritorios_sociais es ON es.uf = us.escritorio_uf
-        ORDER BY CASE us.papel WHEN 'dev' THEN 1 WHEN 'unidade' THEN 2 WHEN 'escritorio' THEN 3 ELSE 4 END, us.id");
+        ORDER BY CASE us.papel WHEN 'dev' THEN 1 WHEN 'gestor' THEN 2 WHEN 'unidade' THEN 3 WHEN 'escritorio' THEN 4 ELSE 5 END, us.id");
 }
 
-function validar_vinculo_iam(PDO $pdo, string $papel, ?int $unidadeId, ?int $empresaId, ?string $escritorioUf = null): array
+/** Devolve [unidade_id, empresa_id, escritorio_uf, gestor_uf]. Para escritório e gestor, $uf é a UF do vínculo. */
+function validar_vinculo_iam(PDO $pdo, string $papel, ?int $unidadeId, ?int $empresaId, ?string $uf = null): array
 {
-    if (!in_array($papel, ['unidade', 'empresa', 'escritorio', 'dev'], true)) {
+    if (!in_array($papel, ['unidade', 'empresa', 'escritorio', 'gestor', 'dev'], true)) {
         throw new DomainException('Papel IAM inválido.');
     }
     if ($papel === 'unidade') {
         if (!$unidadeId || !linha($pdo, 'SELECT id FROM unidades WHERE id = ?', [$unidadeId])) {
             throw new DomainException('Selecione uma unidade prisional válida para o papel Unidade.');
         }
-        return [$unidadeId, null, null];
+        return [$unidadeId, null, null, null];
     }
     if ($papel === 'empresa') {
         if (!$empresaId || !linha($pdo, 'SELECT id FROM empresas WHERE id = ?', [$empresaId])) {
             throw new DomainException('Selecione uma empresa parceira válida para o papel Empresa.');
         }
-        return [null, $empresaId, null];
+        return [null, $empresaId, null, null];
     }
     if ($papel === 'escritorio') {
-        $uf = strtoupper(trim((string) $escritorioUf));
+        $uf = strtoupper(trim((string) $uf));
         if ($uf === '' || !linha($pdo, 'SELECT uf FROM escritorios_sociais WHERE uf = ?', [$uf])) {
             throw new DomainException('Selecione um Escritório Social válido para o papel Escritório Social.');
         }
-        return [null, null, $uf];
+        return [null, null, $uf, null];
     }
-    return [null, null, null];
+    if ($papel === 'gestor') {
+        $uf = strtoupper(trim((string) $uf));
+        if ($uf === '' || !linha($pdo, 'SELECT id FROM unidades WHERE uf = ?', [$uf])) {
+            throw new DomainException('Selecione um estado com unidade participante para o papel Gestor estadual.');
+        }
+        return [null, null, null, $uf];
+    }
+    return [null, null, null, null];
 }
 
 function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha, string $papel, ?int $unidadeId, ?int $empresaId, ?string $escritorioUf = null): int
@@ -240,11 +248,11 @@ function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha,
     if (linha($pdo, 'SELECT id FROM usuarios WHERE lower(email) = ?', [$email])) {
         throw new DomainException('Já existe um acesso cadastrado com este e-mail.');
     }
-    [$uId, $eId, $esUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
+    [$uId, $eId, $esUf, $gUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
     executar(
         $pdo,
-        'INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [$papel, $nome, $email, password_hash($senha, PASSWORD_DEFAULT), $uId, $eId, $esUf]
+        'INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf, gestor_uf) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [$papel, $nome, $email, password_hash($senha, PASSWORD_DEFAULT), $uId, $eId, $esUf, $gUf]
     );
     $novoId = (int) $pdo->lastInsertId();
     registrar_auditoria($pdo, 'iam.criar_usuario', $email, "Papel $papel");
@@ -257,11 +265,11 @@ function atualizar_papel_usuario(PDO $pdo, int $usuarioId, string $papel, ?int $
     if (!$u) {
         throw new DomainException('Usuário não encontrado.');
     }
-    [$uId, $eId, $esUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
+    [$uId, $eId, $esUf, $gUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
     executar(
         $pdo,
-        'UPDATE usuarios SET papel = ?, unidade_id = ?, empresa_id = ?, escritorio_uf = ? WHERE id = ?',
-        [$papel, $uId, $eId, $esUf, $usuarioId]
+        'UPDATE usuarios SET papel = ?, unidade_id = ?, empresa_id = ?, escritorio_uf = ?, gestor_uf = ? WHERE id = ?',
+        [$papel, $uId, $eId, $esUf, $gUf, $usuarioId]
     );
     registrar_auditoria($pdo, 'iam.alterar_papel', (string) $u['email'], "Novo papel: $papel");
 }
@@ -514,8 +522,11 @@ function criar_trilha(PDO $pdo, string $nome, string $habilidade, int $carga, st
     return $id;
 }
 
-function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidade, string $dias, string $horario, string $local, int $vagas, string $comoFunciona): void
+function criar_oferta(PDO $pdo, int $unidadeId, int $trilhaId, string $modalidade, string $dias, string $horario, string $local, int $vagas, string $comoFunciona, ?string $uf = null): void
 {
+    if ($uf !== null && !linha($pdo, 'SELECT id FROM unidades WHERE id = ? AND uf = ?', [$unidadeId, $uf])) {
+        throw new DomainException('Você só oferta cursos nas unidades do seu estado.');
+    }
     if (!isset(MODALIDADES[$modalidade])) throw new DomainException('Modalidade inválida.');
     if ($vagas < 1 || trim($dias) === '' || trim($horario) === '') throw new DomainException('Informe dias, horário e vagas.');
     $t = linha($pdo, 'SELECT tipo, ativa FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Curso inválido.');
@@ -753,18 +764,23 @@ function estornar_registro(PDO $pdo, int $unidadeId, int $presoId, string $ref, 
 }
 
 /** Desativa ou reativa um curso. Desativado, sai do catálogo e não recebe lançamentos; certificados seguem válidos. */
-function definir_trilha_ativa(PDO $pdo, int $trilhaId, bool $ativa): void
+function definir_trilha_ativa(PDO $pdo, int $trilhaId, bool $ativa, ?string $uf = null): void
 {
     $t = linha($pdo, 'SELECT nome FROM trilhas WHERE id = ?', [$trilhaId]) ?? throw new DomainException('Curso inexistente.');
+    // Gestor estadual não tira do ar um curso que outro estado ainda oferece: ele encerra só a oferta do seu estado.
+    if ($uf !== null && !$ativa && linha($pdo, 'SELECT o.id FROM ofertas o JOIN unidades u ON u.id = o.unidade_id WHERE o.trilha_id = ? AND u.uf <> ?', [$trilhaId, $uf])) {
+        throw new DomainException('Outro estado ainda oferece este curso. Encerre só as ofertas das suas unidades.');
+    }
     executar($pdo, 'UPDATE trilhas SET ativa = ? WHERE id = ?', [$ativa ? 1 : 0, $trilhaId]);
     registrar_auditoria($pdo, $ativa ? 'curso.reativar' : 'curso.desativar', "trilha#$trilhaId", $t['nome']);
 }
 
 /** A unidade deixa de oferecer o curso. As horas já lançadas e os certificados continuam valendo. */
-function encerrar_oferta(PDO $pdo, int $ofertaId): void
+function encerrar_oferta(PDO $pdo, int $ofertaId, ?string $uf = null): void
 {
-    $o = linha($pdo, 'SELECT o.unidade_id, t.nome FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id WHERE o.id = ?', [$ofertaId])
-        ?? throw new DomainException('Oferta não encontrada.');
+    $o = linha($pdo, 'SELECT o.unidade_id, t.nome FROM ofertas o JOIN trilhas t ON t.id = o.trilha_id JOIN unidades u ON u.id = o.unidade_id
+        WHERE o.id = ? AND (? IS NULL OR u.uf = ?)', [$ofertaId, $uf, $uf])
+        ?? throw new DomainException('Oferta não encontrada nas unidades do seu estado.');
     executar($pdo, 'DELETE FROM ofertas WHERE id = ?', [$ofertaId]);
     registrar_auditoria($pdo, 'oferta.encerrar', 'unidade#' . $o['unidade_id'], $o['nome']);
 }

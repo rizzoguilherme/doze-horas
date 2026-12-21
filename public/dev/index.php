@@ -13,6 +13,7 @@ function parse_escopo_iam(string $escopo): array
         'unidade' => ['unidade', $id, null, null],
         'empresa' => ['empresa', null, $id, null],
         'escritorio' => ['escritorio', null, null, strtoupper(trim($valor)) ?: null],
+        'gestor' => ['gestor', null, null, strtoupper(trim($valor)) ?: null],
         'dev' => ['dev', null, null, null],
         default => ['', null, null, null],
     };
@@ -70,6 +71,11 @@ function opcoes_escopo_iam(array $unidades, array $escritorios, array $empresas,
         $v = 'escritorio:' . $es['uf'];
         $html .= '<option value="' . $v . '"' . ($atual === $v ? ' selected' : '') . '>' . e($es['nome'] . ' (' . $es['uf'] . ')') . '</option>';
     }
+    $html .= '</optgroup><optgroup label="Gestor estadual">';
+    foreach (array_unique(array_column($unidades, 'uf')) as $uf) {
+        $v = 'gestor:' . $uf;
+        $html .= '<option value="' . $v . '"' . ($atual === $v ? ' selected' : '') . '>' . e('Gestor estadual (' . $uf . ')') . '</option>';
+    }
     $html .= '</optgroup><optgroup label="Empresa parceira">';
     foreach ($empresas as $e) {
         $v = 'empresa:' . (int) $e['id'];
@@ -107,6 +113,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
             $escopoAtual = match ($u['papel']) {
                 'unidade' => 'unidade:' . (int) $u['unidade_id'],
                 'escritorio' => 'escritorio:' . $u['escritorio_uf'],
+                'gestor' => 'gestor:' . $u['gestor_uf'],
                 'empresa' => 'empresa:' . (int) $u['empresa_id'],
                 default => 'dev:0',
             };

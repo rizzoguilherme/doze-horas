@@ -28,13 +28,15 @@ CREATE TABLE IF NOT EXISTS escritorios_sociais (
 
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY,
-    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'escritorio', 'dev')),
+    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'escritorio', 'gestor', 'dev')),
     nome TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     senha_hash TEXT NOT NULL,
     unidade_id INTEGER NULL REFERENCES unidades(id) ON DELETE CASCADE,
     empresa_id INTEGER NULL REFERENCES empresas(id) ON DELETE CASCADE,
-    escritorio_uf CHAR(2) NULL REFERENCES escritorios_sociais(uf) ON DELETE CASCADE
+    escritorio_uf CHAR(2) NULL REFERENCES escritorios_sociais(uf) ON DELETE CASCADE,
+    -- Gestor estadual (secretaria de administração penitenciária): catálogo de cursos e ofertas nas unidades da UF.
+    gestor_uf CHAR(2) NULL
 );
 
 CREATE TABLE IF NOT EXISTS trilhas (
