@@ -150,7 +150,6 @@ docs/
   design-system.md     direção visual, tokens e padrões de interface
   imagens/             prints do site no ar
   video/               roteiro e legenda do vídeo de pitch
-  superpowers/         design e plano de implementação
 ```
 
 ## Documentação complementar
