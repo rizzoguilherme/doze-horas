@@ -64,13 +64,14 @@ layout_inicio('Pessoas da unidade', 'unidade/index.php');
   <div class="rolagem">
   <table class="tabela">
     <thead><tr>
-      <th>Nome e perfil</th><th class="num">Horas válidas</th><th class="num">Dias remidos</th><th class="num">Revogados</th><th class="num">Saldo</th><th class="num">Certificados</th><th>Vitrine</th>
+      <th>Nome e perfil</th><th class="num">Horas válidas</th><th class="num">Livros</th><th class="num">Dias remidos</th><th class="num">Revogados</th><th class="num">Saldo</th><th class="num">Certificados</th><th>Vitrine</th>
     </tr></thead>
     <tbody>
     <?php foreach ($presos as $p): ?>
       <tr>
         <td><a href="<?= url('unidade/preso.php?id=' . $p['id']) ?>"><?= e($p['nome_ficticio']) ?></a> <span class="pessoa-codigo num"><?= e($p['codigo_perfil']) ?></span><?= $p['saida'] ? ' <span class="selo">Egressa</span>' : '' ?></td>
         <td class="num"><?= numero($p['horas_validas']) ?></td>
+        <td class="num"><?= $p['obras_lidas'] ? '<span class="selo selo--livro">' . icone('book-open') . $p['obras_lidas'] . '</span>' : '0' ?></td>
         <td class="num"><?= $p['dias_remidos'] ?></td>
         <td class="num"><?= $p['dias_revogados'] ? '<span class="selo selo--alerta">&minus;' . $p['dias_revogados'] . '</span>' : '0' ?></td>
         <td class="num"><strong><?= $p['dias_liquidos'] ?></strong></td>

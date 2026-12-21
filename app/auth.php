@@ -6,6 +6,7 @@ function papel(): ?string { return $_SESSION['papel'] ?? null; }
 function usuario_id(): ?int { return isset($_SESSION['usuario_id']) ? (int) $_SESSION['usuario_id'] : null; }
 function unidade_id(): ?int { return isset($_SESSION['unidade_id']) ? (int) $_SESSION['unidade_id'] : null; }
 function empresa_id(): ?int { return isset($_SESSION['empresa_id']) ? (int) $_SESSION['empresa_id'] : null; }
+function escritorio_uf(): ?string { return isset($_SESSION['escritorio_uf']) && $_SESSION['escritorio_uf'] !== '' ? (string) $_SESSION['escritorio_uf'] : null; }
 function nome_usuario(): ?string { return $_SESSION['nome'] ?? null; }
 function email_usuario(): ?string { return $_SESSION['email'] ?? null; }
 
@@ -22,6 +23,11 @@ function permissoes_iam(): array
             'rotulo' => 'Empresa parceira',
             'escopo' => 'Perfis anônimos com opt-in e ≥1 certificado; identidade só após aceite',
             'permissoes' => ['vitrine.consultar', 'interesse.manifestar', 'contratacao.registrar'],
+        ],
+        'escritorio' => [
+            'rotulo' => 'Escritório Social',
+            'escopo' => 'Pessoas egressas do próprio estado, autorização da vitrine e interesses de empresas',
+            'permissoes' => ['egresso.acompanhar', 'vitrine.opt_in', 'interesse.responder'],
         ],
         'dev' => [
             'rotulo' => 'Desenvolvedor / Admin IAM',
@@ -44,6 +50,7 @@ function destino_inicial(?string $papel): string
     return match ($papel) {
         'unidade' => 'unidade/index.php',
         'empresa' => 'empresa/index.php',
+        'escritorio' => 'escritorio/index.php',
         'dev' => 'dev/index.php',
         default => 'entrar.php',
     };
@@ -68,6 +75,7 @@ function iniciar_sessao_usuario(array $u): void
     $_SESSION['email'] = $u['email'];
     $_SESSION['unidade_id'] = $u['unidade_id'] !== null ? (int) $u['unidade_id'] : null;
     $_SESSION['empresa_id'] = $u['empresa_id'] !== null ? (int) $u['empresa_id'] : null;
+    $_SESSION['escritorio_uf'] = isset($u['escritorio_uf']) && $u['escritorio_uf'] !== null ? (string) $u['escritorio_uf'] : null;
 }
 
 function autenticar(string $email, string $senha, PDO $pdo): void
@@ -132,7 +140,7 @@ function app_db(): PDO
     $pdo = db();
     try {
         $pdo->query('SELECT 1 FROM presos LIMIT 1');
-        $pdo->query('SELECT email, senha_hash FROM usuarios LIMIT 1');
+        $pdo->query('SELECT email, senha_hash, escritorio_uf FROM usuarios LIMIT 1');
         $pdo->query('SELECT 1 FROM auditoria LIMIT 1');
         $pdo->query('SELECT 1 FROM ofertas LIMIT 1');
         $pdo->query('SELECT 1 FROM especializacao_trilhas LIMIT 1');

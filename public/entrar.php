@@ -18,9 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $usuarios = listar_usuarios_iam($pdo);
-$porPapel = ['unidade' => [], 'empresa' => [], 'dev' => []];
+$porPapel = ['unidade' => [], 'escritorio' => [], 'empresa' => [], 'dev' => []];
 foreach ($usuarios as $u) {
     $porPapel[$u['papel']][] = $u;
+}
+$egressosPorUf = [];
+foreach (linhas($pdo, 'SELECT u.uf, COUNT(*) AS n FROM presos p JOIN unidades u ON u.id = p.unidade_id WHERE p.saida IS NOT NULL GROUP BY u.uf') as $row) {
+    $egressosPorUf[$row['uf']] = (int) $row['n'];
 }
 
 layout_inicio('Entrar');
@@ -28,7 +32,7 @@ layout_inicio('Entrar');
 <div class="cabeca">
   <div>
     <h1>Entrar no Doze Horas</h1>
-    <p>Cada conta tem um papel. Ao entrar, ela abre o painel da unidade prisional, a vitrine das empresas ou o painel dos desenvolvedores.</p>
+    <p>Cada conta tem um papel. Ao entrar, ela abre o painel da unidade prisional, o Escritório Social do estado, a vitrine das empresas ou o painel dos desenvolvedores.</p>
   </div>
 </div>
 
@@ -67,6 +71,28 @@ layout_inicio('Entrar');
           <div class="acesso-row">
             <div class="acesso-row__info">
               <strong><?= e($u['unidade_nome']) ?> (<?= e($u['unidade_uf']) ?>)</strong>
+              <span class="num"><?= e($u['email']) ?></span>
+            </div>
+            <form method="post">
+              <?= csrf_campo() ?><input type="hidden" name="acao" value="demo"><input type="hidden" name="usuario" value="<?= (int) $u['id'] ?>">
+              <button class="btn btn--quieto" type="submit">Entrar</button>
+            </form>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <div class="acessos-grupo">
+      <h3>Escritórios Sociais (acompanhamento de pessoas egressas por estado)</h3>
+      <ul class="acessos-lista">
+      <?php foreach ($porPapel['escritorio'] as $u):
+        $qtd = $egressosPorUf[$u['escritorio_uf']] ?? 0;
+      ?>
+        <li>
+          <div class="acesso-row">
+            <div class="acesso-row__info">
+              <strong><?= e($u['escritorio_nome']) ?> (<?= e($u['escritorio_uf']) ?>)<?= $qtd ? ' · ' . $qtd . ($qtd === 1 ? ' egressa' : ' egressas') : '' ?></strong>
               <span class="num"><?= e($u['email']) ?></span>
             </div>
             <form method="post">

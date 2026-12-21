@@ -16,7 +16,7 @@ O **Doze Horas** registra as horas de estudo que a unidade prisional lança e ca
 
 Mote: *doze horas de estudo valem um dia a menos de pena e um ponto a mais de confiança.*
 
-Quem usa: a equipe da unidade prisional (cadastra as pessoas e lança as horas), as empresas que contratam egressos, a equipe técnica (acessos e auditoria) e qualquer pessoa ou juízo que precise conferir um certificado. A pessoa presa não usa o sistema, porque em geral não tem acesso à internet.
+Quem usa: a equipe da unidade prisional (cadastra as pessoas e lança as horas), os Escritórios Sociais estaduais (acompanham egressos após a saída), as empresas que contratam egressos, a equipe técnica (acessos e auditoria) e qualquer pessoa ou juízo que precise conferir um certificado. A pessoa presa não usa o sistema, porque em geral não tem acesso à internet.
 
 ## Acesso à entrega
 
@@ -32,15 +32,15 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 ## Funcionalidades e resultados
 
 - Página inicial com mapa do Brasil (malha do IBGE). Os estados com unidades participantes acendem com a sigla (`RN`, `BA`, `MG`, `RJ`). Um clique ou toque no estado, no mapa, na lista ou na tabela, dá zoom e mostra os números dele no painel ao lado; outro clique ou `Esc` volta ao Brasil. Os totais (horas válidas, dias remidos já descontada a falta grave, certificados, interesses e contratações) são calculados do banco a cada visita.
-- Login único com papéis (IAM/RBAC) e painel Dev (`/dev/index.php`). Entrada por e-mail e senha (`password_hash`/`password_verify`) com os papéis `unidade`, `empresa` e `dev`; para a avaliação, a tela de entrada também tem botões que entram com um clique. No painel `/dev` dá para criar acessos, mudar papel e vínculo, ver a matriz RBAC e a trilha de auditoria e restaurar a demonstração. Só o papel `dev` consegue restaurar.
+- Login único com papéis (IAM/RBAC) e painel Dev (`/dev/index.php`). Entrada por e-mail e senha (`password_hash`/`password_verify`) com os papéis `unidade`, `escritorio`, `empresa` e `dev`; para a avaliação, a tela de entrada também tem botões que entram com um clique. No painel `/dev` dá para criar acessos, mudar papel e vínculo, ver a matriz RBAC e a trilha de auditoria e restaurar a demonstração. Só o papel `dev` consegue restaurar.
 - Trilha de auditoria imutável: data e hora, quem fez (e-mail e papel), a ação e os detalhes de cada cadastro, lançamento de horas, certificado, falta grave, autorização de perfil, interesse e mudança de acesso.
 - Painel da unidade: lista as pessoas com código `P-XXXX`, horas válidas, dias remidos, revogações e saldo. O cadastro de uma pessoa nova gera um `P-XXXX` único.
 - Lançamento de horas por trilha, com as regras aplicadas no servidor:
   - só nos cursos oferecidos naquela unidade;
   - no máximo 4 horas válidas por dia, somando todas as trilhas (12 horas distribuídas em pelo menos 3 dias, LEP art. 126, §1º, I);
   - 12 horas válidas = 1 dia remido, calculado a partir dos lançamentos. A ficha mostra também o saldo de horas que sobrou e quanto falta para o certificado de cada trilha.
-- Remição pela leitura (Resolução CNJ 391/2021, art. 5º): a leitura não conta horas. Cada obra lida, com relatório validado pela comissão, remite 4 dias, até 12 obras em qualquer janela de 12 meses (no máximo 48 dias por ano). A unidade registra a obra e a data da validação; o sistema recusa a 13ª obra e entra com os dias no saldo, no extrato e no relatório mensal.
-- Saída e Escritório Social: quando a pessoa sai, a unidade registra a data. O histórico e os certificados continuam valendo, a unidade para de lançar estudo e, se uma empresa já tiver o aceite, o contato passa a ser o Escritório Social do estado, que acompanha egressos.
+- Remição pela leitura (Resolução CNJ 391/2021, art. 5º): a leitura não conta horas. Cada livro lido, com relatório validado pela comissão, remite 4 dias, até 12 livros em qualquer janela de 12 meses (no máximo 48 dias por ano). A unidade registra o livro e a data da validação; o sistema recusa o 13º livro, exibe a estante de livros lidos na ficha da pessoa e soma os dias no saldo, no extrato e no relatório mensal.
+- Saída e painel do Escritório Social (`/escritorio/index.php`): quando a pessoa sai, a unidade registra a data. O histórico e os certificados continuam valendo, a unidade para de lançar estudo e o acompanhamento passa ao Escritório Social do estado, que tem login próprio (isolado por UF) para acompanhar egressos, gerenciar o opt-in na vitrine e responder interesses de empresas. Com o aceite, o contato exibido à empresa passa a ser o Escritório Social do estado.
 - Extrato de remição para a VEP (`/unidade/extrato.php`): folha A4 para imprimir ou salvar em PDF, com código de integridade (`EXT-XXXXXXXX`), quadro legal, revogações do art. 127, lançamentos em ordem de data, campos de assinatura e páginas numeradas.
 - Relatório mensal para a VEP (`/unidade/relatorio.php`): o art. 129 da LEP manda a unidade enviar todo mês ao juízo a relação de quem estudou. O relatório sai pronto por mês: horas, dias remidos, revogações, certificados e saldo de cada pessoa, com código de conferência (`REL-XXXXXXXX`) e impressão A4.
 - Catálogo público de cursos (`/cursos.php`): o que se estuda em cada unidade, com modalidade (presencial, EAD, híbrido ou leitura), dias, horário, local, vagas, como a aula acontece, quem ensina e quem certifica. Filtro por estado.
@@ -54,7 +54,7 @@ A aplicação no ar corresponde a esse commit. O repositório, o site e o vídeo
 - Cota do Decreto 9.450/2018: a empresa com contrato de serviços com a União informa os postos do contrato. A vitrine mostra o percentual exigido (3% até 200 postos, 4% até 500, 5% até 1.000 e 6% acima disso), quantas vagas isso dá e quantas já foram preenchidas pelo Doze Horas. Empresas sem contrato federal não veem o painel.
 - Verificação pública de certificado, com códigos de exemplo clicáveis na demonstração. Mostra trilha, horas, instituição, unidade, data e QR Code. O nome e o código do perfil ficam de fora.
 - API pública de verificação (`GET /api/verificar?codigo=DH-XXXX-XXXX`): responde em JSON (200 válido, 400 formato inválido, 404 inexistente), com CORS aberto, para sistemas de RH conferirem certificados sem intervenção manual. Também não traz nome nem código de perfil.
-- 44 testes automatizados das regras (teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e Escritório Social, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
+- 45 testes automatizados das regras (teto diário, 12h = 1 dia, leitura a 4 dias por obra com teto de 12, limite de 1/3 da falta grave, saída e login/isolamento do Escritório Social por UF, contratação e cota do Decreto 9.450, isolamento entre unidades, lançamento só em curso da unidade, cadastro de pessoa, IAM/login único/RBAC, trilha de auditoria, extrato VEP, relatório mensal, API de verificação, cursos e especializações, QR Code ISO, anonimato da vitrine, certificados e seed determinístico).
 
 ## Tecnologias utilizadas
 
@@ -75,7 +75,7 @@ Requisitos: PHP 8.2 ou superior com a extensão `pdo_sqlite`.
 ```bash
 git clone https://github.com/rizzoguilherme/doze-horas.git
 cd doze-horas
-php tests/run.php            # roda os testes; esperado: OK 44
+php tests/run.php            # roda os testes; esperado: OK 45
 php -S localhost:8017 -t public
 ```
 
@@ -93,11 +93,12 @@ Todos os dados são **fictícios**: pessoas, unidades, empresas, instituições 
    - Abra **Dorival Ancião Prates** (faltam só **4h** para concluir *Programação web básica*): lance 4h hoje, tente lançar +1h no mesmo dia (recusado pelo teto de 4h), clique em **Emitir certificado** e abra **Emitir extrato para VEP** para ver a folha imprimível com hash de integridade.
    - Volte a **Pessoas da unidade** e abra **Relatório mensal para a VEP** (imprime em uma página A4).
    - Abra **Anselmo Vidal Tavares** para ver a especialização *Eletricista instalador* concluída (3 de 3 cursos).
-   - Abra **Benício Prado Lustosa** e registre uma obra em **Remição pela leitura**: são +4 dias no saldo. Em **Registrar saída**, veja como a pessoa vira egressa.
-3. Saia e entre como **Construtora Fictícia Aurora** (`aurora@dozehoras.demo` / `demo123`). Na vitrine em diretório, filtre por habilidade ou estado, veja `P-36EW` (já com contato aceito) e `P-DFUV` (com a nova habilidade certificada), e manifeste interesse em outro perfil. No alto da vitrine fica a cota do Decreto 9.450/2018; abra `P-36EW` e clique em **Registrar contratação** para ver a cota e o contador da página inicial subirem. Na **Tech Fictícia Ponte** (`techponte@dozehoras.demo`), o perfil `P-AAD2` já foi contratado e, como a pessoa saiu, o contato é o Escritório Social da Bahia.
-4. Em **Cursos**, veja as especializações e como as aulas acontecem em cada unidade.
-5. Em **Verificar certificado**, clique em um código de exemplo (como `DH-H282-5TDS`) para ver a certidão. Aponte a câmera do celular para o QR Code: ele abre a certidão, sem nunca expor o nome da pessoa. A mesma consulta em JSON: `/api/verificar?codigo=DH-H282-5TDS`.
-6. Entre como **Equipe Dev / IAM** (`dev@dozehoras.demo` / `demo123`). Ali você cria usuários e muda papéis, cadastra um curso ou uma especialização em **Cadastro de cursos** e vê na **Trilha de auditoria** o que acabou de fazer. **Restaurar demo** volta tudo ao início.
+   - Abra **Benício Prado Lustosa** para ver a estante de **Livros lidos** e registre mais um livro em **Registrar livro lido**: são +4 dias no saldo. Em **Registrar saída**, veja como a pessoa vira egressa.
+3. Saia e entre no **Escritório Social Fictício do Rio Grande do Norte** (`escritorio.rn@dozehoras.demo` / `demo123`) para ver a pessoa egressa acompanhada e responder ao interesse pendente da Construtora Aurora, ou no **Escritório Social da Bahia** (`escritorio.ba@dozehoras.demo`) para ver a egressa já contratada.
+4. Saia e entre como **Construtora Fictícia Aurora** (`aurora@dozehoras.demo` / `demo123`). Na vitrine em diretório, filtre por habilidade ou estado, veja `P-36EW` (já com contato aceito) e `P-DFUV` (com a nova habilidade certificada), e manifeste interesse em outro perfil. No alto da vitrine fica a cota do Decreto 9.450/2018; abra `P-36EW` e clique em **Registrar contratação** para ver a cota e o contador da página inicial subirem. Na **Tech Fictícia Ponte** (`techponte@dozehoras.demo`), o perfil `P-AAD2` já foi contratado e, como a pessoa saiu, o contato é o Escritório Social da Bahia.
+5. Em **Cursos**, veja as especializações e como as aulas acontecem em cada unidade.
+6. Em **Verificar certificado**, clique em um código de exemplo (como `DH-H282-5TDS`) para ver a certidão. Aponte a câmera do celular para o QR Code: ele abre a certidão, sem nunca expor o nome da pessoa. A mesma consulta em JSON: `/api/verificar?codigo=DH-H282-5TDS`.
+7. Entre como **Equipe Dev / IAM** (`dev@dozehoras.demo` / `demo123`). Ali você cria usuários e muda papéis, cadastra um curso ou uma especialização em **Cadastro de cursos** e vê na **Trilha de auditoria** o que acabou de fazer. **Restaurar demo** volta tudo ao início.
 
 ## Configuração e variáveis de ambiente
 
@@ -120,7 +121,7 @@ app/                   regras e acesso a dados (fora da pasta pública)
   repo.php             consultas e comandos (presos, horas, vitrine, IAM, auditoria, extrato VEP)
   qr.php               gerador QR Code SVG em PHP puro (ISO/IEC 18004)
   seed.php             dados fictícios determinísticos (inclui contas IAM e auditoria inicial)
-  schema.sql           11 tabelas (inclui usuarios com IAM e auditoria)
+  schema.sql           16 tabelas (inclui usuarios com IAM, leituras, escritorios_sociais e auditoria)
   auth.php, view.php, icons.php, db.php, config.php
 public/                páginas servidas (vira public_html/ no servidor)
   index.php            página inicial com o mapa IBGE e totais ao vivo
@@ -130,11 +131,12 @@ public/                páginas servidas (vira public_html/ no servidor)
   api/verificar.php    API JSON de verificação de certificado
   restaurar.php, sair.php, favicon.svg
   unidade/             painel + cadastro de pessoas, prontuário, extrato VEP, relatório mensal, interesses
+  escritorio/          painel do Escritório Social por UF, ficha de egressos e interesses
   empresa/             vitrine em diretório e perfil anônimo
   dev/                 painel Dev & IAM (usuários, papéis, auditoria, matriz RBAC, diagnóstico) e cadastro de cursos
   assets/              CSS (tokens, base, app), JS nativo (mapa.js, motion.js), SVG do mapa
 tools/gerar_mapa.php   gera o SVG do Brasil a partir da malha do IBGE
-tests/                 runner mínimo e 44 testes automatizados
+tests/                 runner mínimo e 45 testes automatizados
 data/                  banco SQLite (ignorado pelo Git)
 docs/
   perguntas-projeto.md as quatro respostas e a bibliografia

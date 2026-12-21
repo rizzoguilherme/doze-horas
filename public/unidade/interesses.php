@@ -37,9 +37,9 @@ layout_inicio('Interesses de empresas', 'unidade/interesses.php');
       <tr>
         <td><?= e($i['empresa_nome']) ?></td>
         <td class="fraco"><?= e($i['setor']) ?></td>
-        <td><?= e($i['nome_ficticio']) ?></td>
-        <td class="num"><?= e($i['codigo_perfil']) ?></td>
-        <td class="num"><?= data_br($i['criado_em']) ?></td>
+        <td><?= e($i['nome_ficticio']) ?><?= $i['saida'] ? ' <span class="selo">Egressa · Escritório Social</span>' : '' ?></td>
+        <td class="mono"><?= e($i['codigo_perfil']) ?></td>
+        <td class="mono"><?= data_br($i['criado_em']) ?></td>
         <td>
           <form method="post" class="acoes">
             <?= csrf_campo() ?><input type="hidden" name="interesse" value="<?= (int) $i['id'] ?>">

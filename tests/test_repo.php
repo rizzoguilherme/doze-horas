@@ -435,3 +435,58 @@ function test_contratacao_e_cota_pnat(): void
     eq(['contrato_federal' => true, 'postos' => 150, 'percentual' => 3, 'cota' => 5, 'contratados' => 1], painel_pnat($pdo, $c['empresa']));
     eq([1, 1], [totais_impacto($pdo)['total']['aceitos'], totais_impacto($pdo)['total']['contratados']]);
 }
+
+function test_escritorio_social_login_e_acompanhamento(): void
+{
+    $pdo = pdo_teste();
+    $c = cenario($pdo);
+    $pdo->exec("INSERT INTO escritorios_sociais (uf, nome, contato) VALUES
+        ('RJ', 'Escritório Social Fictício RJ', 'es.rj@exemplo.invalid'),
+        ('MG', 'Escritório Social Fictício MG', 'es.mg@exemplo.invalid')");
+
+    lanca(fn() => criar_usuario_iam($pdo, 'ES Inválido', 'esx@dozehoras.demo', 'senha123', 'escritorio', null, null, 'ZZ'), DomainException::class);
+    $uid = criar_usuario_iam($pdo, 'Equipe ES RJ', 'es.rj@dozehoras.demo', 'senha123', 'escritorio', null, null, 'RJ');
+    autenticar('es.rj@dozehoras.demo', 'senha123', $pdo);
+    eq('escritorio', papel());
+    eq('RJ', escritorio_uf());
+    eq(null, unidade_id());
+    eq(null, empresa_id());
+    eq('escritorio/index.php', destino_inicial(papel()));
+    eq(true, pode('egresso.acompanhar'));
+    eq(false, pode('horas.lancar'));
+
+    // Enquanto presa, a pessoa não aparece no Escritório Social.
+    eq([], egressos_do_escritorio($pdo, 'RJ'), 'sem egressas antes da saída');
+    eq(null, egresso_do_escritorio($pdo, 'RJ', $c['presoA']));
+
+    lancar_dias($pdo, $c, 3);
+    emitir_certificado($pdo, $c['unidadeA'], $c['presoA'], $c['trilha'], HOJE);
+    definir_opt_in($pdo, $c['unidadeA'], $c['presoA'], true);
+    registrar_saida($pdo, $c['unidadeA'], $c['presoA'], '2026-12-05', HOJE);
+
+    $egRJ = egressos_do_escritorio($pdo, 'RJ');
+    eq(1, count($egRJ), 'egressa aparece no Escritório Social do próprio estado');
+    eq([], egressos_do_escritorio($pdo, 'MG'), 'isolamento por UF');
+
+    // Escritório de outra UF não altera opt-in nem responde interesse.
+    lanca(fn() => definir_opt_in_escritorio($pdo, 'MG', $c['presoA'], false), DomainException::class);
+    definir_opt_in_escritorio($pdo, 'RJ', $c['presoA'], false);
+    eq(false, egresso_do_escritorio($pdo, 'RJ', $c['presoA'])['opt_in_vitrine']);
+    definir_opt_in_escritorio($pdo, 'RJ', $c['presoA'], true);
+
+    manifestar_interesse($pdo, $c['empresa'], 'P-AAAA', HOJE);
+    $pend = interesses_pendentes_escritorio($pdo, 'RJ');
+    eq(1, count($pend));
+    eq([], interesses_pendentes_escritorio($pdo, 'MG'));
+    lanca(fn() => responder_interesse_escritorio($pdo, 'MG', (int) $pend[0]['id'], true, HOJE), DomainException::class);
+    responder_interesse_escritorio($pdo, 'RJ', (int) $pend[0]['id'], true, HOJE);
+
+    $perfil = perfil_para_empresa($pdo, $c['empresa'], 'P-AAAA');
+    eq('aceito', $perfil['interesse_status']);
+    eq(['Escritório Social Fictício RJ', 'es.rj@exemplo.invalid'], [$perfil['identidade']['canal'], $perfil['identidade']['contato']]);
+
+    atualizar_papel_usuario($pdo, $uid, 'escritorio', null, null, 'MG');
+    autenticar('es.rj@dozehoras.demo', 'senha123', $pdo);
+    eq('MG', escritorio_uf());
+    sair();
+}

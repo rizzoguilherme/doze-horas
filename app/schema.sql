@@ -20,14 +20,21 @@ CREATE TABLE IF NOT EXISTS empresas (
     postos_contrato INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS escritorios_sociais (
+    uf CHAR(2) PRIMARY KEY,
+    nome TEXT NOT NULL,
+    contato TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY,
-    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'dev')),
+    papel TEXT NOT NULL CHECK (papel IN ('unidade', 'empresa', 'escritorio', 'dev')),
     nome TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     senha_hash TEXT NOT NULL,
     unidade_id INTEGER NULL REFERENCES unidades(id) ON DELETE CASCADE,
-    empresa_id INTEGER NULL REFERENCES empresas(id) ON DELETE CASCADE
+    empresa_id INTEGER NULL REFERENCES empresas(id) ON DELETE CASCADE,
+    escritorio_uf CHAR(2) NULL REFERENCES escritorios_sociais(uf) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS trilhas (
@@ -57,12 +64,6 @@ CREATE TABLE IF NOT EXISTS leituras (
     obra TEXT NOT NULL,
     data TEXT NOT NULL,
     criado_em TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS escritorios_sociais (
-    uf CHAR(2) PRIMARY KEY,
-    nome TEXT NOT NULL,
-    contato TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS lancamentos (

@@ -7,12 +7,14 @@ function parse_escopo_iam(string $escopo): array
 {
     $partes = explode(':', $escopo, 2);
     $papel = $partes[0] ?? '';
-    $id = isset($partes[1]) && (int) $partes[1] > 0 ? (int) $partes[1] : null;
+    $valor = $partes[1] ?? '';
+    $id = (int) $valor > 0 ? (int) $valor : null;
     return match ($papel) {
-        'unidade' => ['unidade', $id, null],
-        'empresa' => ['empresa', null, $id],
-        'dev' => ['dev', null, null],
-        default => ['', null, null],
+        'unidade' => ['unidade', $id, null, null],
+        'empresa' => ['empresa', null, $id, null],
+        'escritorio' => ['escritorio', null, null, strtoupper(trim($valor)) ?: null],
+        'dev' => ['dev', null, null, null],
+        default => ['', null, null, null],
     };
 }
 
@@ -20,16 +22,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_ok();
     try {
         $acao = (string) ($_POST['acao'] ?? '');
-        [$papelAlvo, $uId, $eId] = parse_escopo_iam((string) ($_POST['escopo'] ?? ''));
+        [$papelAlvo, $uId, $eId, $esUf] = parse_escopo_iam((string) ($_POST['escopo'] ?? ''));
         if ($acao === 'criar_usuario') {
-            criar_usuario_iam($pdo, (string) ($_POST['nome'] ?? ''), (string) ($_POST['email'] ?? ''), (string) ($_POST['senha'] ?? ''), $papelAlvo, $uId, $eId);
+            criar_usuario_iam($pdo, (string) ($_POST['nome'] ?? ''), (string) ($_POST['email'] ?? ''), (string) ($_POST['senha'] ?? ''), $papelAlvo, $uId, $eId, $esUf);
             flash('Usuário criado no IAM.');
         } elseif ($acao === 'alterar_papel') {
             $alvoId = (int) ($_POST['usuario_id'] ?? 0);
             if ($alvoId === usuario_id() && $papelAlvo !== 'dev') {
                 throw new DomainException('Você não pode remover o próprio papel Dev enquanto estiver logado nesta sessão.');
             }
-            atualizar_papel_usuario($pdo, $alvoId, $papelAlvo, $uId, $eId);
+            atualizar_papel_usuario($pdo, $alvoId, $papelAlvo, $uId, $eId, $esUf);
             flash('Papel e vínculo IAM atualizados.');
         }
     } catch (DomainException $e) {
@@ -40,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $usuarios = listar_usuarios_iam($pdo);
 $unidades = linhas($pdo, 'SELECT id, nome, uf FROM unidades ORDER BY id');
+$escritorios = linhas($pdo, 'SELECT uf, nome FROM escritorios_sociais ORDER BY uf');
 $empresas = linhas($pdo, 'SELECT id, nome, setor FROM empresas ORDER BY nome');
 $matriz = permissoes_iam();
 $eventos = listar_auditoria($pdo, 20);
@@ -52,7 +55,7 @@ $contagens = [
     'auditoria' => (int) $pdo->query('SELECT COUNT(*) FROM auditoria')->fetchColumn(),
 ];
 
-function opcoes_escopo_iam(array $unidades, array $empresas, string $atual = ''): string
+function opcoes_escopo_iam(array $unidades, array $escritorios, array $empresas, string $atual = ''): string
 {
     $html = '<optgroup label="Desenvolvedor &amp; IAM">';
     $html .= '<option value="dev:0"' . ($atual === 'dev:0' ? ' selected' : '') . '>Dev / Admin IAM</option>';
@@ -60,6 +63,11 @@ function opcoes_escopo_iam(array $unidades, array $empresas, string $atual = '')
     foreach ($unidades as $u) {
         $v = 'unidade:' . (int) $u['id'];
         $html .= '<option value="' . $v . '"' . ($atual === $v ? ' selected' : '') . '>' . e($u['nome'] . ' (' . $u['uf'] . ')') . '</option>';
+    }
+    $html .= '</optgroup><optgroup label="Escritório Social">';
+    foreach ($escritorios as $es) {
+        $v = 'escritorio:' . $es['uf'];
+        $html .= '<option value="' . $v . '"' . ($atual === $v ? ' selected' : '') . '>' . e($es['nome'] . ' (' . $es['uf'] . ')') . '</option>';
     }
     $html .= '</optgroup><optgroup label="Empresa parceira">';
     foreach ($empresas as $e) {
@@ -74,7 +82,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
 <div class="cabeca">
   <div>
     <h1>Acesso Dev &amp; IAM</h1>
-    <p>Crie contas, defina o papel de cada uma (unidade prisional, empresa parceira ou desenvolvedor) e confira o ambiente.</p>
+    <p>Crie contas, defina o papel de cada uma (unidade prisional, Escritório Social, empresa parceira ou desenvolvedor) e confira o ambiente.</p>
   </div>
 </div>
 
@@ -97,6 +105,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
           <?php foreach ($usuarios as $u):
             $escopoAtual = match ($u['papel']) {
                 'unidade' => 'unidade:' . (int) $u['unidade_id'],
+                'escritorio' => 'escritorio:' . $u['escritorio_uf'],
                 'empresa' => 'empresa:' . (int) $u['empresa_id'],
                 default => 'dev:0',
             };
@@ -112,7 +121,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
               <td>
                 <form class="iam-form-linha" method="post">
                   <?= csrf_campo() ?><input type="hidden" name="acao" value="alterar_papel"><input type="hidden" name="usuario_id" value="<?= (int) $u['id'] ?>">
-                  <select name="escopo" aria-label="Papel e vínculo de <?= e($u['nome']) ?>"><?= opcoes_escopo_iam($unidades, $empresas, $escopoAtual) ?></select>
+                  <select name="escopo" aria-label="Papel e vínculo de <?= e($u['nome']) ?>"><?= opcoes_escopo_iam($unidades, $escritorios, $empresas, $escopoAtual) ?></select>
                   <button class="btn" type="submit">Salvar</button>
                 </form>
               </td>
@@ -133,7 +142,7 @@ layout_inicio('Acesso Dev & IAM', 'dev/index.php');
         <label class="campo"><span>E-mail de login</span><input type="email" name="email" required placeholder="pedagogia@dozehoras.demo"></label>
         <label class="campo"><span>Senha inicial</span><input type="password" name="senha" required minlength="6" placeholder="Mínimo 6 caracteres"></label>
         <label class="campo"><span>Papel e vínculo</span>
-          <select name="escopo" required><?= opcoes_escopo_iam($unidades, $empresas, 'unidade:1') ?></select>
+          <select name="escopo" required><?= opcoes_escopo_iam($unidades, $escritorios, $empresas, 'unidade:1') ?></select>
         </label>
         <div><button class="btn btn--acento" type="submit">Criar acesso</button></div>
       </form>

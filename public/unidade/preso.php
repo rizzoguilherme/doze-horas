@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
             case 'leitura':
                 registrar_leitura($pdo, unidade_id(), $id, (string) $_POST['obra'], (string) $_POST['data'], hoje());
-                flash('Obra registrada: +4 dias remidos.');
+                flash('Livro registrado: +4 dias remidos.');
                 break;
             case 'saida':
                 registrar_saida($pdo, unidade_id(), $id, (string) $_POST['data'], hoje());
@@ -46,6 +46,8 @@ $ofertados = array_map('intval', array_column(linhas($pdo, 'SELECT trilha_id FRO
 // Mostra só cursos da unidade, mais os que a pessoa já cursou (ex.: transferida de outra unidade).
 $trilhas = array_values(array_filter(progresso_trilhas($pdo, $id),
     fn($t) => in_array((int) $t['trilha']['id'], $ofertados, true) || $t['horas_validas'] > 0 || $t['certificado']));
+$trilhasAtivas = array_values(array_filter($trilhas, fn($t) => $t['horas_validas'] > 0 || $t['certificado']));
+$trilhasDisponiveis = array_values(array_filter($trilhas, fn($t) => $t['horas_validas'] <= 0 && !$t['certificado']));
 $revogacoes = linhas($pdo, 'SELECT * FROM revogacoes WHERE preso_id = ? ORDER BY data', [$id]);
 $maxAgora = max_revogavel($preso['dias_remidos'], $preso['dias_revogados']);
 $ultimos = linhas($pdo, 'SELECT l.data, l.horas, t.nome FROM lancamentos l JOIN trilhas t ON t.id = l.trilha_id WHERE l.preso_id = ? ORDER BY l.data DESC, l.id DESC LIMIT 6', [$id]);
@@ -62,7 +64,11 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 <div class="cabeca">
   <div>
     <h1><?= e($preso['nome_ficticio']) ?></h1>
-    <p>Perfil anônimo na vitrine: <span class="num"><?= e($preso['codigo_perfil']) ?></span> · Saldo residual: <span class="num"><?= numero($residuoHoras) ?>h</span> (faltam <span class="num"><?= numero($faltamProximoDia) ?>h</span> para remir +1 dia).</p>
+    <ul class="ficha-meta" aria-label="Resumo cadastral">
+      <li><span class="fraco">Perfil na vitrine</span> <strong class="num"><?= e($preso['codigo_perfil']) ?></strong></li>
+      <li><span class="fraco">Saldo residual</span> <strong class="num"><?= numero($residuoHoras) ?>h</strong> <span class="fraco">(faltam <span class="num"><?= numero($faltamProximoDia) ?>h</span> para +1 dia)</span></li>
+      <li><?= $preso['opt_in_vitrine'] ? '<span class="selo selo--ok">' . icone('check') . 'Vitrine autorizada</span>' : '<span class="selo">Fora da vitrine</span>' ?></li>
+    </ul>
   </div>
   <a class="btn" href="<?= url('unidade/extrato.php?id=' . $id) ?>"><?= icone('scroll-text') ?>Emitir extrato para VEP</a>
 </div>
@@ -73,7 +79,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 
 <div class="resumo">
   <div><span class="numero"><?= numero($preso['horas_validas']) ?></span><span class="fraco">horas válidas</span></div>
-  <div><span class="numero"><?= $preso['obras_lidas'] ?></span><span class="fraco">obras lidas (+<?= $preso['dias_leitura'] ?> dias)</span></div>
+  <div><span class="numero"><?= $preso['obras_lidas'] ?></span><span class="fraco"><?= $preso['obras_lidas'] === 1 ? 'livro lido' : 'livros lidos' ?> (+<?= $preso['dias_leitura'] ?> dias)</span></div>
   <div><span class="numero"><?= $preso['dias_remidos'] ?></span><span class="fraco">dias remidos</span></div>
   <div><span class="numero"><?= $preso['dias_revogados'] ?></span><span class="fraco">revogados por falta grave</span></div>
   <div><span class="numero numero--acento"><?= $preso['dias_liquidos'] ?></span><span class="fraco">dias de pena remidos no saldo</span></div>
@@ -82,9 +88,17 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
 <div class="prontuario">
   <div class="prontuario__principal">
     <section class="bloco" aria-labelledby="t-trilhas">
-      <h2 id="t-trilhas">Trilhas de estudo</h2>
+      <div class="bloco__topo">
+        <h2 id="t-trilhas">Trilhas de estudo</h2>
+        <?php if ($trilhasAtivas): ?>
+          <span class="num fraco"><?= count($trilhasAtivas) ?> <?= count($trilhasAtivas) === 1 ? 'curso iniciado' : 'cursos iniciados' ?></span>
+        <?php endif; ?>
+      </div>
+      <?php if (!$trilhasAtivas): ?>
+        <p class="fraco">Nenhum curso iniciado ainda. Lance as primeiras horas no painel ao lado.</p>
+      <?php else: ?>
       <ul class="lista-limpa trilhas">
-      <?php foreach ($trilhas as $t): $pct = min(100, $t['horas_validas'] / $t['trilha']['carga_horaria'] * 100); ?>
+      <?php foreach ($trilhasAtivas as $t): $pct = min(100, $t['horas_validas'] / $t['trilha']['carga_horaria'] * 100); ?>
         <li>
           <div class="trilhas__topo">
             <strong><?= e($t['trilha']['nome']) ?></strong>
@@ -111,7 +125,24 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
         </li>
       <?php endforeach; ?>
       </ul>
+      <?php endif; ?>
+
+      <?php if ($trilhasDisponiveis): ?>
+      <details class="trilhas-disponiveis">
+        <summary>Outros cursos oferecidos na unidade (<?= count($trilhasDisponiveis) ?>)</summary>
+        <ul class="lista-limpa trilhas-disponiveis__lista">
+        <?php foreach ($trilhasDisponiveis as $t): ?>
+          <li>
+            <span><?= e($t['trilha']['nome']) ?></span>
+            <span class="num fraco"><?= (int) $t['trilha']['carga_horaria'] ?>h · <?= e($t['trilha']['instituicao_nome']) ?></span>
+          </li>
+        <?php endforeach; ?>
+        </ul>
+      </details>
+      <?php endif; ?>
     </section>
+
+    <?php bloco_livros_lidos($leituras, $preso['dias_leitura']); ?>
 
     <?php bloco_especializacoes(especializacoes_do_preso($pdo, $id)); ?>
 
@@ -123,7 +154,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
           <thead><tr><th>Data</th><th>Trilha</th><th class="num">Horas</th></tr></thead>
           <tbody>
           <?php foreach ($ultimos as $l): ?>
-            <tr><td class="num"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?></td><td class="num"><?= numero((float) $l['horas']) ?>h</td></tr>
+            <tr><td class="mono"><?= data_br($l['data']) ?></td><td><?= e($l['nome']) ?></td><td class="num"><?= numero((float) $l['horas']) ?>h</td></tr>
           <?php endforeach; ?>
           </tbody>
         </table>
@@ -153,25 +184,16 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
     </section>
     <?php endif; ?>
 
-    <?php if ($ofereceLeitura || $leituras): ?>
-    <section class="bloco" aria-labelledby="t-leitura">
-      <h2 id="t-leitura">Remição pela leitura</h2>
-      <p class="fraco">Cada obra lida, com relatório validado pela comissão, remite 4 dias. O limite é de 12 obras em 12 meses (Res. CNJ 391/2021, art.&nbsp;5º).</p>
-      <?php if ($leituras): ?>
-        <ul class="lista-limpa trilhas">
-        <?php foreach ($leituras as $l): ?>
-          <li><div class="trilhas__topo"><span><?= e($l['obra']) ?></span><span class="num fraco"><?= data_br($l['data']) ?> · +4 dias</span></div></li>
-        <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
-      <?php if ($ofereceLeitura && !$egressa): ?>
-        <form class="form" method="post">
-          <?= csrf_campo() ?><input type="hidden" name="acao" value="leitura">
-          <label class="campo"><span>Obra lida</span><input name="obra" required maxlength="120" placeholder="Vidas secas"></label>
-          <label class="campo"><span>Data da validação</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
-          <div><button class="btn" type="submit">Registrar obra validada</button></div>
-        </form>
-      <?php endif; ?>
+    <?php if ($ofereceLeitura && !$egressa): ?>
+    <section class="painel" aria-labelledby="t-leitura">
+      <h2 id="t-leitura">Registrar livro lido</h2>
+      <p class="nota">Cada livro lido, com relatório validado pela comissão, remite 4 dias. Limite de 12 livros em 12 meses (Res. CNJ 391/2021, art.&nbsp;5º).</p>
+      <form class="form" method="post">
+        <?= csrf_campo() ?><input type="hidden" name="acao" value="leitura">
+        <label class="campo"><span>Título do livro</span><input name="obra" required maxlength="120" placeholder="Vidas secas"></label>
+        <label class="campo"><span>Data da validação</span><input type="date" name="data" required max="<?= hoje() ?>" value="<?= hoje() ?>"></label>
+        <div><button class="btn" type="submit"><?= icone('book-open') ?>Registrar livro validado</button></div>
+      </form>
     </section>
     <?php endif; ?>
 
@@ -220,7 +242,7 @@ layout_inicio($preso['nome_ficticio'], 'unidade/index.php');
     </details>
 
     <?php if (!$egressa): ?>
-    <details class="excecao">
+    <details class="excecao excecao--neutro">
       <summary>Registrar saída</summary>
       <div class="excecao__corpo">
         <p class="fraco">Quando a pessoa sai da unidade, o estudo para de ser lançado aqui e o contato com empresas passa ao <?= $escritorio ? e($escritorio['nome']) : 'Escritório Social do estado' ?>, que acompanha egressos. Certificados e perfil anônimo continuam valendo.</p>

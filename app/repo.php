@@ -191,35 +191,45 @@ function cadastrar_preso(PDO $pdo, int $unidadeId, string $nomeFicticio, bool $o
 /** IAM: lista usuários com papel e vínculo, sem nunca expor hash de senha. */
 function listar_usuarios_iam(PDO $pdo): array
 {
-    return linhas($pdo, "SELECT us.id, us.papel, us.nome, us.email, us.unidade_id, us.empresa_id,
-            un.nome AS unidade_nome, un.uf AS unidade_uf, em.nome AS empresa_nome, em.setor AS empresa_setor
+    return linhas($pdo, "SELECT us.id, us.papel, us.nome, us.email, us.unidade_id, us.empresa_id, us.escritorio_uf,
+            un.nome AS unidade_nome, un.uf AS unidade_uf,
+            em.nome AS empresa_nome, em.setor AS empresa_setor,
+            es.nome AS escritorio_nome
         FROM usuarios us
         LEFT JOIN unidades un ON un.id = us.unidade_id
         LEFT JOIN empresas em ON em.id = us.empresa_id
-        ORDER BY CASE us.papel WHEN 'dev' THEN 1 WHEN 'unidade' THEN 2 ELSE 3 END, us.id");
+        LEFT JOIN escritorios_sociais es ON es.uf = us.escritorio_uf
+        ORDER BY CASE us.papel WHEN 'dev' THEN 1 WHEN 'unidade' THEN 2 WHEN 'escritorio' THEN 3 ELSE 4 END, us.id");
 }
 
-function validar_vinculo_iam(PDO $pdo, string $papel, ?int $unidadeId, ?int $empresaId): array
+function validar_vinculo_iam(PDO $pdo, string $papel, ?int $unidadeId, ?int $empresaId, ?string $escritorioUf = null): array
 {
-    if (!in_array($papel, ['unidade', 'empresa', 'dev'], true)) {
+    if (!in_array($papel, ['unidade', 'empresa', 'escritorio', 'dev'], true)) {
         throw new DomainException('Papel IAM inválido.');
     }
     if ($papel === 'unidade') {
         if (!$unidadeId || !linha($pdo, 'SELECT id FROM unidades WHERE id = ?', [$unidadeId])) {
             throw new DomainException('Selecione uma unidade prisional válida para o papel Unidade.');
         }
-        return [$unidadeId, null];
+        return [$unidadeId, null, null];
     }
     if ($papel === 'empresa') {
         if (!$empresaId || !linha($pdo, 'SELECT id FROM empresas WHERE id = ?', [$empresaId])) {
             throw new DomainException('Selecione uma empresa parceira válida para o papel Empresa.');
         }
-        return [null, $empresaId];
+        return [null, $empresaId, null];
     }
-    return [null, null];
+    if ($papel === 'escritorio') {
+        $uf = strtoupper(trim((string) $escritorioUf));
+        if ($uf === '' || !linha($pdo, 'SELECT uf FROM escritorios_sociais WHERE uf = ?', [$uf])) {
+            throw new DomainException('Selecione um Escritório Social válido para o papel Escritório Social.');
+        }
+        return [null, null, $uf];
+    }
+    return [null, null, null];
 }
 
-function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha, string $papel, ?int $unidadeId, ?int $empresaId): int
+function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha, string $papel, ?int $unidadeId, ?int $empresaId, ?string $escritorioUf = null): int
 {
     $nome = trim(preg_replace('/\s+/', ' ', $nome) ?? '');
     $email = mb_strtolower(trim($email));
@@ -229,28 +239,28 @@ function criar_usuario_iam(PDO $pdo, string $nome, string $email, string $senha,
     if (linha($pdo, 'SELECT id FROM usuarios WHERE lower(email) = ?', [$email])) {
         throw new DomainException('Já existe um acesso cadastrado com este e-mail.');
     }
-    [$uId, $eId] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId);
+    [$uId, $eId, $esUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
     executar(
         $pdo,
-        'INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id) VALUES (?, ?, ?, ?, ?, ?)',
-        [$papel, $nome, $email, password_hash($senha, PASSWORD_DEFAULT), $uId, $eId]
+        'INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$papel, $nome, $email, password_hash($senha, PASSWORD_DEFAULT), $uId, $eId, $esUf]
     );
     $novoId = (int) $pdo->lastInsertId();
     registrar_auditoria($pdo, 'iam.criar_usuario', $email, "Papel $papel");
     return $novoId;
 }
 
-function atualizar_papel_usuario(PDO $pdo, int $usuarioId, string $papel, ?int $unidadeId, ?int $empresaId): void
+function atualizar_papel_usuario(PDO $pdo, int $usuarioId, string $papel, ?int $unidadeId, ?int $empresaId, ?string $escritorioUf = null): void
 {
     $u = linha($pdo, 'SELECT email FROM usuarios WHERE id = ?', [$usuarioId]);
     if (!$u) {
         throw new DomainException('Usuário não encontrado.');
     }
-    [$uId, $eId] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId);
+    [$uId, $eId, $esUf] = validar_vinculo_iam($pdo, $papel, $unidadeId, $empresaId, $escritorioUf);
     executar(
         $pdo,
-        'UPDATE usuarios SET papel = ?, unidade_id = ?, empresa_id = ? WHERE id = ?',
-        [$papel, $uId, $eId, $usuarioId]
+        'UPDATE usuarios SET papel = ?, unidade_id = ?, empresa_id = ?, escritorio_uf = ? WHERE id = ?',
+        [$papel, $uId, $eId, $esUf, $usuarioId]
     );
     registrar_auditoria($pdo, 'iam.alterar_papel', (string) $u['email'], "Novo papel: $papel");
 }
@@ -629,4 +639,83 @@ function painel_pnat(PDO $pdo, int $empresaId): array
         'cota' => cota_pnat($postos),
         'contratados' => (int) linha($pdo, "SELECT COUNT(*) AS n FROM interesses WHERE empresa_id = ? AND status = 'contratado'", [$empresaId])['n'],
     ];
+}
+
+/** Pessoas egressas (com data de saída) oriundas de unidades da UF do Escritório Social. */
+function egressos_do_escritorio(PDO $pdo, string $uf): array
+{
+    $presos = linhas($pdo, 'SELECT p.*, u.nome AS unidade_nome, u.cidade AS unidade_cidade
+        FROM presos p JOIN unidades u ON u.id = p.unidade_id
+        WHERE u.uf = ? AND p.saida IS NOT NULL
+        ORDER BY p.saida DESC, p.nome_ficticio', [$uf]);
+    $out = [];
+    foreach ($presos as $p) {
+        $r = resumo_preso($pdo, $p);
+        $ints = linhas($pdo, 'SELECT status FROM interesses WHERE preso_id = ?', [$p['id']]);
+        $statuses = array_column($ints, 'status');
+        $situacao = match (true) {
+            in_array('contratado', $statuses, true) => 'contratado',
+            in_array('aceito', $statuses, true) => 'aceito',
+            in_array('pendente', $statuses, true) => 'pendente',
+            default => null,
+        };
+        $horasCert = (int) linha($pdo, 'SELECT COALESCE(SUM(horas), 0) AS s FROM certificados WHERE preso_id = ?', [$p['id']])['s'];
+        $r['unidade_nome'] = $p['unidade_nome'];
+        $r['unidade_cidade'] = $p['unidade_cidade'];
+        $r['horas_certificadas'] = $horasCert;
+        $r['situacao_emprego'] = $situacao;
+        $r['interesses_pendentes'] = count(array_filter($statuses, fn($s) => $s === 'pendente'));
+        $out[] = $r;
+    }
+    return $out;
+}
+
+/** Ficha de uma pessoa egressa da UF do Escritório Social (retorna null se ainda presa ou de outra UF). */
+function egresso_do_escritorio(PDO $pdo, string $uf, int $presoId): ?array
+{
+    $p = linha($pdo, 'SELECT p.*, u.nome AS unidade_nome, u.cidade AS unidade_cidade, u.uf
+        FROM presos p JOIN unidades u ON u.id = p.unidade_id
+        WHERE p.id = ? AND u.uf = ? AND p.saida IS NOT NULL', [$presoId, $uf]);
+    if (!$p) return null;
+    $r = resumo_preso($pdo, $p);
+    $r['unidade_nome'] = $p['unidade_nome'];
+    $r['unidade_cidade'] = $p['unidade_cidade'];
+    $r['uf'] = $p['uf'];
+    $r['horas_certificadas'] = (int) linha($pdo, 'SELECT COALESCE(SUM(horas), 0) AS s FROM certificados WHERE preso_id = ?', [$presoId])['s'];
+    return $r;
+}
+
+function interesses_pendentes_escritorio(PDO $pdo, string $uf): array
+{
+    return linhas($pdo, "SELECT i.id, i.criado_em, i.status, e.nome AS empresa_nome, e.setor,
+            p.id AS preso_id, p.nome_ficticio, p.codigo_perfil, p.saida, u.nome AS unidade_nome
+        FROM interesses i JOIN empresas e ON e.id = i.empresa_id JOIN presos p ON p.id = i.preso_id JOIN unidades u ON u.id = p.unidade_id
+        WHERE u.uf = ? AND p.saida IS NOT NULL AND i.status = 'pendente'
+        ORDER BY i.id", [$uf]);
+}
+
+function interesses_do_escritorio(PDO $pdo, string $uf): array
+{
+    return linhas($pdo, "SELECT i.id, i.criado_em, i.respondido_em, i.contratado_em, i.status, e.nome AS empresa_nome, e.setor,
+            p.id AS preso_id, p.nome_ficticio, p.codigo_perfil, p.saida, u.nome AS unidade_nome
+        FROM interesses i JOIN empresas e ON e.id = i.empresa_id JOIN presos p ON p.id = i.preso_id JOIN unidades u ON u.id = p.unidade_id
+        WHERE u.uf = ? AND p.saida IS NOT NULL
+        ORDER BY CASE i.status WHEN 'pendente' THEN 1 WHEN 'aceito' THEN 2 WHEN 'contratado' THEN 3 ELSE 4 END, i.id DESC", [$uf]);
+}
+
+function responder_interesse_escritorio(PDO $pdo, string $uf, int $interesseId, bool $aceito, string $agora): void
+{
+    $ok = linha($pdo, "SELECT i.id, p.codigo_perfil FROM interesses i JOIN presos p ON p.id = i.preso_id JOIN unidades u ON u.id = p.unidade_id
+        WHERE i.id = ? AND u.uf = ? AND p.saida IS NOT NULL AND i.status = 'pendente'", [$interesseId, $uf]);
+    if (!$ok) throw new DomainException('Interesse não encontrado ou já respondido.');
+    executar($pdo, 'UPDATE interesses SET status = ?, respondido_em = ? WHERE id = ?', [$aceito ? 'aceito' : 'recusado', $agora, $interesseId]);
+    registrar_auditoria($pdo, 'interesse.responder', (string) $ok['codigo_perfil'], $aceito ? "Escritório Social ($uf): contato autorizado pela pessoa egressa" : "Escritório Social ($uf): contato recusado pela pessoa egressa");
+}
+
+function definir_opt_in_escritorio(PDO $pdo, string $uf, int $presoId, bool $sim): void
+{
+    $p = egresso_do_escritorio($pdo, $uf, $presoId);
+    if (!$p) throw new DomainException('Pessoa egressa não encontrada neste Escritório Social.');
+    executar($pdo, 'UPDATE presos SET opt_in_vitrine = ? WHERE id = ?', [$sim ? 1 : 0, $presoId]);
+    registrar_auditoria($pdo, 'vitrine.opt_in', $p['codigo_perfil'], $sim ? "Escritório Social ($uf): autorizou perfil na vitrine" : "Escritório Social ($uf): retirou perfil da vitrine");
 }

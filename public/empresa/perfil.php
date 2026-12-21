@@ -13,7 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Contratação registrada. Ela entra no indicador público de impacto.');
         } else {
             manifestar_interesse($pdo, empresa_id(), $codigo, hoje());
-            flash('Interesse enviado. A unidade vai perguntar à pessoa se ela aceita o contato.');
+            flash($perfil['egressa']
+                ? 'Interesse enviado. O Escritório Social do estado vai perguntar à pessoa egressa se ela aceita o contato.'
+                : 'Interesse enviado. A unidade vai perguntar à pessoa se ela aceita o contato.');
         }
     } catch (DomainException $e) {
         flash($e->getMessage(), 'erro');
@@ -70,11 +72,11 @@ layout_inicio('Perfil ' . $perfil['codigo_perfil'], 'empresa/index.php');
     <section class="painel <?= in_array($perfil['interesse_status'], ['aceito', 'contratado'], true) ? 'contato--aceito' : '' ?>" aria-labelledby="t-contato">
       <h2 id="t-contato">Contato</h2>
       <?php if ($perfil['interesse_status'] === null): ?>
-        <p>A identidade desta pessoa é protegida. Se você manifestar interesse, a unidade pergunta a ela se aceita o contato.</p>
+        <p>A identidade desta pessoa é protegida. Se você manifestar interesse, <?= $perfil['egressa'] ? 'o Escritório Social do estado pergunta' : 'a unidade pergunta' ?> a ela se aceita o contato.</p>
         <form method="post"><?= csrf_campo() ?><button class="btn btn--acento" type="submit"><?= icone('briefcase') ?>Manifestar interesse</button></form>
       <?php elseif ($perfil['interesse_status'] === 'pendente'): ?>
         <p><span class="selo selo--pendente"><?= icone('clock') ?>Aguardando a resposta da pessoa</span></p>
-        <p class="fraco">A unidade vai perguntar se ela aceita o contato. Volte a esta página depois.</p>
+        <p class="fraco"><?= $perfil['egressa'] ? 'O Escritório Social do estado' : 'A unidade' ?> vai perguntar se ela aceita o contato. Volte a esta página depois.</p>
       <?php elseif ($perfil['interesse_status'] === 'recusado'): ?>
         <p><span class="selo"><?= icone('eye-off') ?>A pessoa preferiu não seguir com o contato</span></p>
         <p class="fraco">A identidade continua protegida. Outros perfis da vitrine podem combinar com sua vaga.</p>

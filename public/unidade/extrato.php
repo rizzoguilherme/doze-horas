@@ -31,7 +31,7 @@ layout_inicio('Extrato VEP · ' . $p['nome_ficticio'], 'unidade/index.php');
 
   <section class="extrato__resumo" aria-label="Cálculo legal da remição">
     <div><span class="numero"><?= numero($p['horas_validas']) ?>h</span><span class="fraco">horas válidas (teto 4h/dia)</span></div>
-    <div><span class="numero"><?= $p['dias_remidos'] ?></span><span class="fraco">dias remidos brutos (12h = 1 dia<?= $p['obras_lidas'] ? '; ' . $p['obras_lidas'] . ' obra(s) = ' . $p['dias_leitura'] . ' dias' : '' ?>)</span></div>
+    <div><span class="numero"><?= $p['dias_remidos'] ?></span><span class="fraco">dias remidos brutos (12h = 1 dia<?= $p['obras_lidas'] ? '; ' . $p['obras_lidas'] . ($p['obras_lidas'] === 1 ? ' livro' : ' livros') . ' = ' . $p['dias_leitura'] . ' dias' : '' ?>)</span></div>
     <div><span class="numero"><?= $p['dias_revogados'] ?></span><span class="fraco">revogados (LEP, art.&nbsp;127)</span></div>
     <div><span class="numero numero--acento"><?= $p['dias_liquidos'] ?></span><span class="fraco">saldo líquido a homologar</span></div>
   </section>
@@ -63,10 +63,10 @@ layout_inicio('Extrato VEP · ' . $p['nome_ficticio'], 'unidade/index.php');
 
   <?php if ($ex['leituras']): ?>
   <section class="bloco" aria-labelledby="t-ex-leit">
-    <h2 id="t-ex-leit">Remição pela leitura (Res. CNJ 391/2021, art.&nbsp;5º)</h2>
+    <h2 id="t-ex-leit">Livros lidos · remição pela leitura (Res. CNJ 391/2021, art.&nbsp;5º)</h2>
     <div class="rolagem">
       <table class="tabela">
-        <thead><tr><th>Validação</th><th>Obra</th><th class="num">Dias</th></tr></thead>
+        <thead><tr><th>Validação</th><th>Livro</th><th class="num">Dias</th></tr></thead>
         <tbody>
         <?php foreach ($ex['leituras'] as $l): ?>
           <tr><td class="num"><?= data_br($l['data']) ?></td><td><?= e($l['obra']) ?></td><td class="num">4</td></tr>

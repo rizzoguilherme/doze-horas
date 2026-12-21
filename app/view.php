@@ -76,6 +76,7 @@ function layout_inicio(string $titulo, string $ativo = '', string $classeCorpo =
     $papel = papel();
     $links = match ($papel) {
         'unidade' => ['unidade/index.php' => 'Pessoas', 'unidade/interesses.php' => 'Interesses de empresas'],
+        'escritorio' => ['escritorio/index.php' => 'Pessoas egressas', 'escritorio/interesses.php' => 'Interesses de empresas'],
         'empresa' => ['empresa/index.php' => 'Vitrine de perfis'],
         'dev' => ['dev/index.php' => 'Acesso Dev & IAM', 'dev/cursos.php' => 'Cadastro de cursos'],
         default => $classeCorpo === 'pagina-inicio'
@@ -173,6 +174,37 @@ function bloco_especializacoes(array $lista): void
         </li>
       <?php endforeach; ?>
       </ul>
+    </section>
+    <?php
+}
+
+/** Estante de livros lidos e validados pela comissão (ficha da pessoa e do Escritório Social). */
+function bloco_livros_lidos(array $leituras, int $diasLeitura): void
+{
+    if (!$leituras) return;
+    $n = count($leituras);
+    ?>
+    <section class="bloco" aria-labelledby="t-livros">
+      <div class="bloco__topo">
+        <h2 id="t-livros">Livros lidos</h2>
+        <span class="num fraco"><?= $n ?> <?= $n === 1 ? 'livro' : 'livros' ?> · +<?= $diasLeitura ?> dias remidos</span>
+      </div>
+      <ul class="lista-limpa estante">
+      <?php foreach ($leituras as $l): ?>
+        <li class="livro">
+          <span class="livro__lombada" aria-hidden="true"></span>
+          <div class="livro__capa">
+            <span class="livro__icone"><?= icone('book-open') ?></span>
+            <strong class="livro__titulo"><?= e($l['obra']) ?></strong>
+            <div class="livro__meta">
+              <span class="num fraco">Validado em <?= data_br($l['data']) ?></span>
+              <span class="selo selo--ok num">+4 dias</span>
+            </div>
+          </div>
+        </li>
+      <?php endforeach; ?>
+      </ul>
+      <p class="nota">Resolução CNJ 391/2021, art.&nbsp;5º: cada livro lido com relatório validado pela comissão remite 4 dias (até 12 livros em 12 meses).</p>
     </section>
     <?php
 }

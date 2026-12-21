@@ -109,18 +109,31 @@ function semear(PDO $pdo): void
     $st = $pdo->prepare('INSERT INTO empresas (id, nome, setor, contrato_federal, postos_contrato) VALUES (?, ?, ?, ?, ?)');
     foreach ($empresas as $e) $st->execute($e);
 
+    // Escritórios Sociais (fictícios): depois da saída, são eles que acompanham a pessoa egressa.
+    $escritorios = [
+        ['RJ', 'Escritório Social Fictício do Rio de Janeiro', 'escritorio.rj@exemplo.invalid'],
+        ['MG', 'Escritório Social Fictício de Minas Gerais', 'escritorio.mg@exemplo.invalid'],
+        ['RN', 'Escritório Social Fictício do Rio Grande do Norte', 'escritorio.rn@exemplo.invalid'],
+        ['BA', 'Escritório Social Fictício da Bahia', 'escritorio.ba@exemplo.invalid'],
+    ];
+    $st = $pdo->prepare('INSERT INTO escritorios_sociais (uf, nome, contato) VALUES (?, ?, ?)');
+    foreach ($escritorios as $es) $st->execute($es);
+
     $senhaDemo = password_hash('demo123', PASSWORD_DEFAULT);
     $emailsUnidade = ['alfa@dozehoras.demo', 'beta@dozehoras.demo', 'gama@dozehoras.demo', 'omega@dozehoras.demo'];
     $emailsEmpresa = ['aurora@dozehoras.demo', 'trigobom@dozehoras.demo', 'techponte@dozehoras.demo'];
 
-    $st = $pdo->prepare('INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id) VALUES (?, ?, ?, ?, ?, ?)');
+    $st = $pdo->prepare('INSERT INTO usuarios (papel, nome, email, senha_hash, unidade_id, empresa_id, escritorio_uf) VALUES (?, ?, ?, ?, ?, ?, ?)');
     foreach ($unidades as $i => $u) {
-        $st->execute(['unidade', 'Equipe da ' . $u[1], $emailsUnidade[$i], $senhaDemo, $u[0], null]);
+        $st->execute(['unidade', 'Equipe da ' . $u[1], $emailsUnidade[$i], $senhaDemo, $u[0], null, null]);
+    }
+    foreach ($escritorios as $es) {
+        $st->execute(['escritorio', 'Equipe do ' . $es[1], 'escritorio.' . strtolower($es[0]) . '@dozehoras.demo', $senhaDemo, null, null, $es[0]]);
     }
     foreach ($empresas as $i => $e) {
-        $st->execute(['empresa', 'RH da ' . $e[1], $emailsEmpresa[$i], $senhaDemo, null, $e[0]]);
+        $st->execute(['empresa', 'RH da ' . $e[1], $emailsEmpresa[$i], $senhaDemo, null, $e[0], null]);
     }
-    $st->execute(['dev', 'Equipe Dev / IAM', 'dev@dozehoras.demo', $senhaDemo, null, null]);
+    $st->execute(['dev', 'Equipe Dev / IAM', 'dev@dozehoras.demo', $senhaDemo, null, null, null]);
 
     $nomes = [
         'Anselmo Vidal Tavares', 'Benício Prado Lustosa', 'Caetano Brum Ferraz', 'Dorival Ancião Prates',
@@ -195,16 +208,11 @@ function semear(PDO $pdo): void
         (6, 'Capitães da Areia', '2026-10-15', '2026-10-15'), (6, 'Memórias póstumas de Brás Cubas', '2026-11-16', '2026-11-16'),
         (10, 'O alienista', '2026-11-20', '2026-11-20'), (14, 'Quarto de despejo', '2026-12-04', '2026-12-04')");
 
-    // Escritórios Sociais (fictícios): depois da saída, são eles que acompanham a pessoa egressa.
-    $pdo->exec("INSERT INTO escritorios_sociais (uf, nome, contato) VALUES
-        ('RJ', 'Escritório Social Fictício do Rio de Janeiro', 'escritorio.rj@exemplo.invalid'),
-        ('MG', 'Escritório Social Fictício de Minas Gerais', 'escritorio.mg@exemplo.invalid'),
-        ('RN', 'Escritório Social Fictício do Rio Grande do Norte', 'escritorio.rn@exemplo.invalid'),
-        ('BA', 'Escritório Social Fictício da Bahia', 'escritorio.ba@exemplo.invalid')");
-
-    // Preso 13 (Ômega, BA) saiu depois do último lançamento e foi contratado pela Tech Ponte.
-    $saida = (new DateTimeImmutable((string) $pdo->query('SELECT MAX(data) FROM lancamentos WHERE preso_id = 13')->fetchColumn()))->modify('+5 days');
-    $pdo->prepare('UPDATE presos SET saida = ? WHERE id = 13')->execute([$saida->format('Y-m-d')]);
+    // Preso 9 (Gama, RN, interesse pendente da Aurora) e Preso 13 (Ômega, BA, contratado pela Tech Ponte) já saíram da unidade.
+    foreach ([9, 13] as $egressoId) {
+        $saida = (new DateTimeImmutable((string) $pdo->query("SELECT MAX(data) FROM lancamentos WHERE preso_id = $egressoId")->fetchColumn()))->modify('+5 days');
+        $pdo->prepare('UPDATE presos SET saida = ? WHERE id = ?')->execute([$saida->format('Y-m-d'), $egressoId]);
+    }
 
     // Interesses: presos 1, 5, 9 e 13 estão na vitrine (posição 0 com opt-in); 2 e 6 também.
     $pdo->exec("INSERT INTO interesses (empresa_id, preso_id, status, criado_em, respondido_em, contratado_em) VALUES
