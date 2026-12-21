@@ -66,7 +66,7 @@ O projeto nasceu dessa ideia: o mesmo registro que comprova as horas para reduzi
 - Interface em HTML, CSS e JavaScript nativos, sem framework. O visual imita quadro-negro e giz: fundo verde-lousa, texto cor de giz e destaque em giz amarelo. A interface usa uma fonte grotesca, os títulos e a certidão usam serifa, e os números usam fonte mono. Os documentos para a VEP imprimem em papel branco A4, com cabeçalho, assinaturas e páginas numeradas.
 - As animações são CSS e JS próprios (`mapa.js` e `motion.js`) e param com `prefers-reduced-motion`. O QR Code SVG é gerado em PHP puro (`app/qr.php`), sem dependência externa. Os ícones são do Lucide (B8), e o símbolo da marca, um livro aberto sobre uma ponte, foi desenhado para o projeto.
 - O mapa vem da malha territorial pública do IBGE (B7), com as siglas dos estados. Clicar num estado dá zoom e mostra os números dele.
-- Segurança: login único por e-mail e senha (`password_hash`/`password_verify`) com papéis (`unidade`, `escritorio`, `empresa`, `dev`) e trilha de auditoria imutável no banco. O extrato e o relatório mensal para a VEP levam código de integridade (`EXT-XXXXXXXX`, `REL-XXXXXXXX`).
+- Segurança: login único por e-mail e senha (`password_hash`/`password_verify`) com papéis (`unidade`, `escritorio`, `gestor`, `empresa`, `dev`) e trilha de auditoria imutável no banco. Token CSRF em todo formulário, cookie de sessão `HttpOnly`/`SameSite`/`Secure` e cabeçalhos `Content-Security-Policy` (sem script inline), `X-Frame-Options` e `Referrer-Policy`. LGPD na prática: página de privacidade, histórico de consentimento na ficha e registro de cada abertura de ficha e de cada vez que uma empresa vê a identidade. O extrato e o relatório mensal para a VEP levam código de integridade (`EXT-XXXXXXXX`, `REL-XXXXXXXX`).
 - Fiz o projeto com Claude Code e Gemini como assistentes de programação e revisão de design. As regras, as decisões e as aprovações foram minhas.
 
 **Dados.** Todas as pessoas, unidades, empresas, instituições, processos e números são **fictícios**, criados por um script determinístico (`app/seed.php`):
@@ -102,6 +102,10 @@ O catálogo mostra o que se estuda em cada unidade: modalidade, dias, local, vag
 
 ![Catálogo público de cursos por unidade](imagens/07-cursos.png)
 
+Quem mantém o catálogo é o gestor estadual: cria cursos, oferta e encerra nas unidades do próprio estado.
+
+![Gestor estadual: cursos e ofertas nas unidades do estado](imagens/11-gestor-cursos.png)
+
 A unidade lança as horas de estudo e os livros lidos e vê, para cada pessoa, horas válidas, livros, dias remidos e revogações. O sistema aplica o teto de 4 horas por dia, o limite de 12 livros em 12 meses e o teto de 1/3 da falta grave, e só aceita horas em cursos que a unidade oferece.
 
 ![Painel da unidade com as pessoas e seus saldos de remição](imagens/02-painel-unidade.png)
@@ -116,6 +120,10 @@ Todo mês, o relatório para a Vara de Execuções Penais sai pronto para imprim
 
 ![Relatório mensal para a VEP com horas, dias remidos e saldo de cada pessoa](imagens/09-relatorio-vep.png)
 
+Depois da saída, o Escritório Social do estado acompanha a pessoa egressa e responde às empresas por ela.
+
+![Escritório Social: ficha da pessoa egressa com certificados e interesses de empresas](imagens/12-escritorio-egresso.png)
+
 A empresa vê habilidades e horas, nunca nomes, pena ou falta grave.
 
 ![Vitrine de perfis anônimos para empresas](imagens/04-vitrine-empresa.png)
@@ -123,6 +131,10 @@ A empresa vê habilidades e horas, nunca nomes, pena ou falta grave.
 Só depois do aceite da pessoa a empresa vê o nome e o contato da unidade.
 
 ![Perfil com contato aceito pela pessoa](imagens/05-perfil-aceito.png)
+
+Cada consentimento fica registrado com data e autor, e cada vez que uma empresa vê a identidade também (LGPD).
+
+![Histórico de consentimento e acessos à identidade na ficha da pessoa](imagens/10-consentimento-lgpd.png)
 
 Qualquer pessoa confere o certificado pelo código ou pelo QR Code, sem ver o nome. Sistemas de RH fazem a mesma consulta pela API em JSON.
 

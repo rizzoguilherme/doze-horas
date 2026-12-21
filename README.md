@@ -163,6 +163,7 @@ Consulte o documento de [entendimento do projeto](docs/perguntas-projeto.md), co
 - Os dias remidos que o sistema calcula são uma proposta: pela LEP (art. 126, §8º), quem declara a remição é o juiz. Falta a etapa de homologação, com um papel de leitura para a VEP marcando o que foi declarado.
 - A instituição de ensino ainda não tem papel próprio. Em produção, ela confirmaria a carga horária e emitiria os certificados, que hoje saem pela unidade.
 - O acesso rápido da demonstração entra em qualquer conta sem senha, inclusive a `dev`, que pode restaurar a demonstração. Em produção, ele sai, junto com a senha comum `demo123`.
+- O login não limita tentativas de senha, e o encarregado de dados da página de privacidade é fictício. Em produção, entram limite de tentativas por conta e por IP, o encarregado real da secretaria e o relatório de impacto à proteção de dados (LGPD, art. 38).
 - O esquema é atualizado sem apagar dados (`atualizar_esquema()` cria tabelas e colunas que faltam), mas não há backup automático. Em produção, é preciso cópia diária do banco fora do servidor.
 - O SQLite atende a demonstração e uma unidade pequena. Para uma rede estadual, o mesmo código roda em MySQL trocando o DSN. Os totais da página inicial são recalculados a cada visita; com muitas pessoas, viram consulta agregada ou cache.
 - A cota do Decreto 9.450/2018 conta só as contratações registradas aqui; o decreto permite dispensa quando a contratação é inviável (art. 5º, §4º), e isso fica com o órgão contratante.
