@@ -8,6 +8,8 @@ $cursos = cursos_oferecidos($pdo, $uf);
 $porUnidade = [];
 foreach ($cursos as $c) $porUnidade[$c['unidade_nome'] . ' · ' . $c['cidade'] . ', ' . $c['uf']][] = $c;
 $especializacoes = especializacoes($pdo);
+// Com estado escolhido, cada especialização mostra quais cursos dela são oferecidos lá.
+$noEstado = $uf ? array_map('intval', array_column($cursos, 'trilha_id')) : null;
 $parteDe = [];
 foreach ($especializacoes as $esp) foreach ($esp['trilhas'] as $t) $parteDe[(int) $t['id']] = $esp['nome'];
 
@@ -20,7 +22,7 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
   </div>
   <form class="filtro" method="get" role="search">
     <label class="campo"><span>Estado</span>
-      <select name="uf">
+      <select name="uf" onchange="this.form.submit()">
         <option value="">Todos</option>
         <?php foreach ($ufs as $u): ?><option value="<?= e($u) ?>"<?= $u === $uf ? ' selected' : '' ?>><?= e($estados[$u] ?? $u) ?></option><?php endforeach; ?>
       </select>
@@ -28,6 +30,13 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
     <button class="btn" type="submit">Filtrar</button>
   </form>
 </div>
+
+<?php if ($uf): ?>
+<div class="vitrine-meta">
+  <span><?= e($estados[$uf] ?? $uf) ?>: <?= count($cursos) ?> <?= count($cursos) === 1 ? 'curso' : 'cursos' ?> em <?= count($porUnidade) ?> <?= count($porUnidade) === 1 ? 'unidade' : 'unidades' ?></span>
+  <a href="<?= url('cursos.php') ?>">Ver todos os estados</a>
+</div>
+<?php endif; ?>
 
 <dl class="modalidades" aria-label="Modalidades">
   <div><dt><span class="modalidade modalidade--presencial">Presencial</span></dt><dd>Sala, oficina ou cozinha-escola, com educador.</dd></div>
@@ -47,8 +56,11 @@ layout_inicio('Cursos nas unidades', 'cursos.php');
       <h3><?= e($esp['nome']) ?></h3>
       <p class="fraco"><?= e($esp['descricao']) ?></p>
       <ol class="especializacao__cursos">
-        <?php foreach ($esp['trilhas'] as $t): ?><li><?= e($t['nome']) ?> <span class="num fraco"><?= (int) $t['carga_horaria'] ?>h</span></li><?php endforeach; ?>
+        <?php foreach ($esp['trilhas'] as $t): $fora = $noEstado !== null && !in_array((int) $t['id'], $noEstado, true); ?><li<?= $fora ? ' class="fraco"' : '' ?>><?= e($t['nome']) ?> <span class="num fraco"><?= (int) $t['carga_horaria'] ?>h</span><?= $fora ? ' <span class="nota">· não oferecido neste estado</span>' : '' ?></li><?php endforeach; ?>
       </ol>
+      <?php if ($noEstado !== null): $aqui = count(array_intersect(array_map('intval', array_column($esp['trilhas'], 'id')), $noEstado)); ?>
+      <p class="nota"><?= $aqui ?> de <?= count($esp['trilhas']) ?> cursos oferecidos neste estado</p>
+      <?php endif; ?>
       <p class="esp-cartao__total num"><?= $esp['carga_total'] ?>h no total · <?= intdiv($esp['carga_total'], 12) ?> dias remidos</p>
     </article>
     <?php endforeach; ?>
